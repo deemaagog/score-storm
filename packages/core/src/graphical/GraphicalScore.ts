@@ -1,10 +1,11 @@
 import { Settings } from "../Settings"
 import { GraphicalClef } from "./GraphicalClef"
+import { GraphicalKeySignature } from "./GraphicalKeySignature"
 import { GraphicalTimeSignature } from "./GraphicalTimeSignature"
 import { GraphicalGlobalMeasure } from "./GraphicalGlobalMeasure"
-import { GraphicalMeasure } from "./GraphicalMeasure"
 import { GraphicalInstrument } from "./GraphicalInstrument"
 import { Clef } from "../model/Clef"
+import { KeySignature } from "../model/KeySignature"
 import { TimeSignature } from "../model/TimeSignature"
 
 export type InstrumentPosition = number
@@ -37,6 +38,7 @@ export class GraphicalScore {
     // instances are created for each row so every occurrence gets its own stable x, y position
     const instrumentsCurrentClefs: (Clef | undefined)[] = []
     let currentTimeSignature: TimeSignature | undefined
+    let currentKeySignature: KeySignature | undefined
 
     let currentRowGlobalMeasures: GraphicalGlobalMeasure[] = []
     let currentRowWidth = 0
@@ -46,13 +48,33 @@ export class GraphicalScore {
       if (graphicalGlobalMeasure.globalMeasure.time) {
         currentTimeSignature = graphicalGlobalMeasure.globalMeasure.time
       }
+      if (graphicalGlobalMeasure.globalMeasure.key) {
+        currentKeySignature = graphicalGlobalMeasure.globalMeasure.key
+      }
       graphicalGlobalMeasure.calculateMinContentWidth(settings)
 
       let minWidthInSpaces = graphicalGlobalMeasure.minContentWidth + settings.contentMargin
 
+      // Width the measure needs if it stays on the current row. Clef and time signature are only
+      // drawn at the start of a system, but an explicit key change takes space mid-system, so it
+      // has to count towards the fit check or the row ends up wider than the container.
+      const explicitKey = graphicalGlobalMeasure.globalMeasure.key
+      let midRowKeyWidth = 0
+      if (explicitKey && explicitKey.fifths !== 0) {
+        for (let i = 0; i < this.instruments.length; i++) {
+          const measure = this.instruments[i].measures[gm].measure
+          const clef = measure.clef ?? instrumentsCurrentClefs[i]
+          if (clef) {
+            midRowKeyWidth = Math.max(midRowKeyWidth, new GraphicalKeySignature(explicitKey, measure, clef).width)
+          }
+        }
+      }
+      const midRowWidthInSpaces =
+        minWidthInSpaces + (midRowKeyWidth > 0 ? settings.keySignatureMargin + midRowKeyWidth : 0)
+
       if (
         currentRowGlobalMeasures.length > 0 &&
-        currentRowWidth + minWidthInSpaces * settings.unit > containerWidth
+        currentRowWidth + midRowWidthInSpaces * settings.unit > containerWidth
       ) {
         rows.push({ globalMeasures: currentRowGlobalMeasures })
         currentRowWidth = 0
@@ -61,6 +83,7 @@ export class GraphicalScore {
 
       // calculate measure attributes relative positions TODO: move to GraphicalGlobalMeasure
       let timeSignatureRelativeWidth = 0,
+        keySignatureRelativeWidth = 0,
         clefRelativeWidth = 0
 
       for (let i = 0; i < this.instruments.length; i++) {
@@ -71,9 +94,11 @@ export class GraphicalScore {
           instrumentsCurrentClefs[i] = measure.clef
         }
 
+        const isFirstInRow = !currentRowGlobalMeasures.length
+
         // first row — create a fresh GraphicalTimeSignature per instrument so each stave
         // gets its own stable x, y position and ID for hover/selection
-        if (!currentRowGlobalMeasures.length && gm === 0) {
+        if (isFirstInRow && gm === 0) {
           const graphicalTime = new GraphicalTimeSignature(currentTimeSignature!, measure)
           graphicalMeasure.time = graphicalTime
           if (graphicalTime.width > timeSignatureRelativeWidth) {
@@ -81,9 +106,7 @@ export class GraphicalScore {
           }
         }
 
-        // first measure in row — create a fresh GraphicalClef instance for this specific
-        // row/measure so each occurrence gets its own stable position for hover/selection
-        if (!currentRowGlobalMeasures.length) {
+        if (isFirstInRow) {
           if (instrumentsCurrentClefs[i]) {
             const graphicalClef = new GraphicalClef(instrumentsCurrentClefs[i]!, measure)
             graphicalMeasure.clef = graphicalClef
@@ -94,13 +117,36 @@ export class GraphicalScore {
         } else {
           graphicalMeasure.clef = undefined // TODO: assign null instead of undefined???
         }
+
+        // Courtesy key on every system, plus an explicit key change mid-system
+        const keyForThisMeasure = isFirstInRow
+          ? currentKeySignature
+          : graphicalGlobalMeasure.globalMeasure.key
+
+        if (keyForThisMeasure && keyForThisMeasure.fifths !== 0 && instrumentsCurrentClefs[i]) {
+          const graphicalKey = new GraphicalKeySignature(
+            keyForThisMeasure,
+            measure,
+            instrumentsCurrentClefs[i]!,
+          )
+          graphicalMeasure.key = graphicalKey
+          if (graphicalKey.width > keySignatureRelativeWidth) {
+            keySignatureRelativeWidth = graphicalKey.width
+          }
+        } else {
+          graphicalMeasure.key = undefined
+        }
       }
 
       graphicalGlobalMeasure.timeSignatureRelativeWidth = timeSignatureRelativeWidth
+      graphicalGlobalMeasure.keySignatureRelativeWidth = keySignatureRelativeWidth
       graphicalGlobalMeasure.clefRelativeWidth = clefRelativeWidth
 
       if (clefRelativeWidth > 0) {
         minWidthInSpaces += settings.clefMargin + clefRelativeWidth
+      }
+      if (keySignatureRelativeWidth > 0) {
+        minWidthInSpaces += settings.keySignatureMargin + keySignatureRelativeWidth
       }
       if (timeSignatureRelativeWidth > 0) {
         minWidthInSpaces += settings.timeSignatureMargin + timeSignatureRelativeWidth

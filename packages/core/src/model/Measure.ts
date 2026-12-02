@@ -2,6 +2,7 @@ import { GlobalMeasure } from "."
 import { Beat } from "./Beat"
 import { Clef } from "./Clef"
 import { Instrument } from "./Instrument"
+import { KeySignature } from "./KeySignature"
 
 export class Measure {
   readonly uid = crypto.randomUUID()
@@ -13,6 +14,10 @@ export class Measure {
   getCurrentClef(): Clef {
     // TODO: account for clef changes
     return this.instrument.measures[0].clef!
+  }
+
+  getCurrentKeySignature(): KeySignature | undefined {
+    return this.instrument.score.getMeasureKeySignature(this.index)
   }
 
   getGlobalMeasure(): GlobalMeasure {
