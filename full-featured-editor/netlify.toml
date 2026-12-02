@@ -1,3 +1,6 @@
 [build]
     command = "pnpm run build"
     publish = "full-featured-editor/dist"
+
+[build.environment]
+    NODE_VERSION = "24"
