@@ -42,7 +42,7 @@
     "@score-storm/typescript-config": "workspace:*",
     "@types/rbush": "^3.0.3",
     "typescript": "^5.3.3",
-    "vitest": "^2.1.9"
+    "vitest": "^5.1.2"
   },
   "publishConfig": {
     "access": "public"
