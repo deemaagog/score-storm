@@ -5,14 +5,26 @@ import { Note, Beat } from "../model/Beat"
 import { getTextFromUnicode } from "../utils"
 import { DoubleFlat, DoubleSharp, Flat, Natural, Sharp } from "./glyphs/accidental"
 import { NoteheadHalf, NoteheadQuarter, NoteheadWhole } from "./glyphs/notehead"
-import { Flag8thUp, Flag16thUp, Flag32ndUp, Flag64thUp } from "./glyphs/flag"
+import {
+  Flag8thUp,
+  Flag16thUp,
+  Flag32ndUp,
+  Flag64thUp,
+  Flag8thDown,
+  Flag16thDown,
+  Flag32ndDown,
+  Flag64thDown,
+} from "./glyphs/flag"
 import { BBox, Glyph, IGraphical } from "./interfaces"
 
 const STEM_THICKNESS = 0.12
+// Standard stem length (in stave spaces). Notes far from the staff get a longer stem, see calculateStemLength
 const STEM_HEIGHT = 3.5
 const STEM_HEIGHT_CUT = 0.17
 
 const LEDGER_LINE_LENGTH = 1.8
+
+export type StemDirection = "up" | "down"
 
 type GlyphMap = Record<string, Glyph>
 type FlagMap = Record<string, Glyph>
@@ -26,6 +38,8 @@ export class GraphicalNoteEvent implements IGraphical {
   noteheadGlyph!: Glyph
   verticalShift!: number // value in stave spaces
   drawStem!: boolean
+  stemDirection!: StemDirection
+  stemLength!: number // value in stave spaces, measured from the notehead center
   x!: number
   y!: number
   accidentalGlyph?: Glyph
@@ -43,11 +57,19 @@ export class GraphicalNoteEvent implements IGraphical {
     "64th": NoteheadQuarter,
   }
 
-  static flagMap: FlagMap = {
-    eighth: Flag8thUp,
-    "16th": Flag16thUp,
-    "32nd": Flag32ndUp,
-    "64th": Flag64thUp,
+  static flagMap: Record<StemDirection, FlagMap> = {
+    up: {
+      eighth: Flag8thUp,
+      "16th": Flag16thUp,
+      "32nd": Flag32ndUp,
+      "64th": Flag64thUp,
+    },
+    down: {
+      eighth: Flag8thDown,
+      "16th": Flag16thDown,
+      "32nd": Flag32ndDown,
+      "64th": Flag64thDown,
+    },
   }
 
   static glyphAccidentalMap: GlyphAccidentalMap = {
@@ -84,10 +106,12 @@ export class GraphicalNoteEvent implements IGraphical {
     }
 
     this.verticalShift = this.calculateVerticalShift()
+    this.stemDirection = this.calculateStemDirection()
+    this.stemLength = this.calculateStemLength()
 
     this.noteheadGlyph = GraphicalNoteEvent.glyphMap[duration as keyof GlyphMap]
 
-    this.flagGlyph = GraphicalNoteEvent.flagMap[duration as keyof FlagMap]
+    this.flagGlyph = GraphicalNoteEvent.flagMap[this.stemDirection][duration as keyof FlagMap]
     if (this.flagGlyph) {
       this.flagWidth = this.flagGlyph.bBoxes.bBoxNE[0] - this.flagGlyph.bBoxes.bBoxSW[0]
     }
@@ -178,31 +202,43 @@ export class GraphicalNoteEvent implements IGraphical {
     if (this.drawStem) {
       renderer.setColor(settings.mainColor)
       const stemThickness = STEM_THICKNESS * settings.unit
-      const stemHeight = STEM_HEIGHT * settings.unit
+      const stemLength = this.stemLength * settings.unit
       const stemHeightCut = STEM_HEIGHT_CUT * settings.unit
 
-      renderer.drawRect(
-        this.x + this.width * settings.unit - stemThickness,
-        this.y - stemHeight,
-        stemThickness,
-        stemHeight - stemHeightCut,
-      )
+      if (this.stemDirection === "up") {
+        // the stem is attached to the right edge of the notehead and goes up
+        const stemX = this.x + this.width * settings.unit - stemThickness
+        renderer.drawRect(stemX, this.y - stemLength, stemThickness, stemLength - stemHeightCut)
 
-      if (this.flagGlyph) {
-        renderer.drawGlyph(
-          getTextFromUnicode(this.flagGlyph.symbol),
-          this.x + this.width * settings.unit - stemThickness - this.noteheadGlyph.bBoxes.bBoxSW[0] * settings.unit,
-          this.y - 3.5 * settings.unit,
-        )
+        if (this.flagGlyph) {
+          renderer.drawGlyph(
+            getTextFromUnicode(this.flagGlyph.symbol),
+            stemX - this.flagGlyph.bBoxes.bBoxSW[0] * settings.unit,
+            this.y - stemLength,
+          )
+        }
+      } else {
+        // the stem is attached to the left edge of the notehead and goes down
+        const stemX = this.x
+        renderer.drawRect(stemX, this.y + stemHeightCut, stemThickness, stemLength - stemHeightCut)
+
+        if (this.flagGlyph) {
+          renderer.drawGlyph(
+            getTextFromUnicode(this.flagGlyph.symbol),
+            stemX - this.flagGlyph.bBoxes.bBoxSW[0] * settings.unit,
+            this.y + stemLength,
+          )
+        }
       }
     }
 
     if (this.noteEvent.duration?.dots && this.noteEvent.duration.dots > 0) {
       const dotVerticalShift = Number.isInteger(this.verticalShift) ? -0.5 : 0
       let x = this.x + this.width * settings.unit
-      if (this.flagGlyph) {
+      if (this.flagGlyph && this.stemDirection === "up") {
         x += (this.flagWidth! + settings.dotMargin / 4) * settings.unit
       } else {
+        // the flag of a stem-down note hangs below the notehead, so dots don't have to clear it
         x += settings.dotMargin * settings.unit
       }
       for (let i = 0; i < this.noteEvent.duration.dots; i++) {
@@ -234,6 +270,21 @@ export class GraphicalNoteEvent implements IGraphical {
     return -distance / 2
   }
 
+  /**
+   * Notes on the middle line or above it get stems down, notes below it get stems up.
+   * verticalShift is positive below the middle line.
+   */
+  calculateStemDirection(): StemDirection {
+    return this.verticalShift > 0 ? "up" : "down"
+  }
+
+  /**
+   * Standard stem length, extended for notes far from the staff so that the stem always reaches the middle line.
+   */
+  calculateStemLength(): number {
+    return Math.max(STEM_HEIGHT, Math.abs(this.verticalShift))
+  }
+
   getBeatOffsetLeft(): number {
     let offsetLeft = 0
     if (this.accidentalGlyph) {
@@ -246,35 +297,51 @@ export class GraphicalNoteEvent implements IGraphical {
     let offsetRight = this.width
 
     if (this.flagGlyph) {
-      const stemThickness = STEM_THICKNESS
-      offsetRight = offsetRight - stemThickness
-
       const flagWidth = this.flagGlyph.bBoxes.bBoxNE[0] - this.flagGlyph.bBoxes.bBoxSW[0]
-      offsetRight += flagWidth
+
+      if (this.stemDirection === "up") {
+        // the flag starts at the stem on the right edge of the notehead and extends further to the right
+        offsetRight = offsetRight - STEM_THICKNESS + flagWidth
+      } else {
+        // the stem is on the left edge of the notehead, so the flag extends right from there
+        offsetRight = Math.max(offsetRight, flagWidth)
+      }
     }
     return offsetRight
   }
 
   getTopStaveOverflow(settings: Settings) {
-    if (this.drawStem) {
-      return STEM_HEIGHT * settings.unit - this.verticalShift * settings.unit - settings.midStave
-    }
-    return Math.max(
+    const noteOverflow = Math.max(
       this.noteheadGlyph.bBoxes.bBoxNE[1] * settings.unit - this.verticalShift * settings.unit - settings.midStave,
       0,
     )
+
+    if (!this.drawStem || this.stemDirection === "down") {
+      return noteOverflow
+    }
+
+    // the stem goes up, and a flag can stick out above the end of the stem
+    const stemEndOverflow = this.stemLength * settings.unit - this.verticalShift * settings.unit - settings.midStave
+    const flagOverflow = this.flagGlyph ? Math.max(this.flagGlyph.bBoxes.bBoxNE[1], 0) * settings.unit : 0
+
+    return Math.max(noteOverflow, stemEndOverflow + flagOverflow)
   }
 
   getBottomStaveOverflow(settings: Settings) {
-    if (this.accidentalGlyph) {
-      return Math.max(
-        -this.accidentalGlyph.bBoxes.bBoxSW[1] * settings.unit + this.verticalShift * settings.unit - settings.midStave,
-        0,
-      )
-    }
-    return Math.max(
-      -this.noteheadGlyph.bBoxes.bBoxSW[1] * settings.unit + this.verticalShift * settings.unit - settings.midStave,
+    const overflowGlyph = this.accidentalGlyph ?? this.noteheadGlyph
+    const noteOverflow = Math.max(
+      -overflowGlyph.bBoxes.bBoxSW[1] * settings.unit + this.verticalShift * settings.unit - settings.midStave,
       0,
     )
+
+    if (!this.drawStem || this.stemDirection === "up") {
+      return noteOverflow
+    }
+
+    // the stem goes down, and a flag can stick out below the end of the stem
+    const stemEndOverflow = (this.verticalShift + this.stemLength) * settings.unit - settings.midStave
+    const flagOverflow = this.flagGlyph ? Math.max(-this.flagGlyph.bBoxes.bBoxSW[1], 0) * settings.unit : 0
+
+    return Math.max(noteOverflow, stemEndOverflow + flagOverflow)
   }
 }
