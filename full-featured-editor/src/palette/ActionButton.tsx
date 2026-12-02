@@ -13,10 +13,11 @@ type ActionButtonProps = {
   disabled?: boolean
   onClick?: React.MouseEventHandler<HTMLButtonElement>
   tooltip?: string
+  ariaLabel?: string
 }
 
 export const ActionButton = forwardRef<HTMLButtonElement, ActionButtonProps>(
-  ({ Icon, active, disabled, onClick, tooltip }, ref) => {
+  ({ Icon, active, disabled, onClick, tooltip, ariaLabel }, ref) => {
     return (
       <Tooltip openDelay={1000} label={tooltip} disabled={!tooltip}>
         <ActionIcon
@@ -26,6 +27,7 @@ export const ActionButton = forwardRef<HTMLButtonElement, ActionButtonProps>(
           data-active={active || undefined}
           disabled={disabled}
           onClick={onClick}
+          aria-label={ariaLabel}
           ref={ref}
         >
           <Icon size={32} strokeWidth={1.5} />
