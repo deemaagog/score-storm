@@ -9,9 +9,10 @@
     "commit": "cz"
   },
   "devDependencies": {
-    "@lerna-lite/cli": "^4.11.5",
-    "@lerna-lite/publish": "^4.11.5",
-    "@lerna-lite/version": "^4.11.5",
+    "@lerna-lite/cli": "^5.9.0",
+    "@lerna-lite/publish": "^5.9.0",
+    "@lerna-lite/version": "^5.9.0",
+    "@types/node": "^24.19.4",
     "commitizen": "^4.3.0",
     "cz-conventional-changelog": "^3.3.0",
     "husky": "^8.0.3",
@@ -29,7 +30,7 @@
     }
   },
   "engines": {
-    "node": ">=22.0.0"
+    "node": ">=24.0.0"
   },
   "packageManager": "pnpm@9.15.5",
   "name": "score-storm"
