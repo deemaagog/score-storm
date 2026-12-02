@@ -440,4 +440,99 @@ describe("GraphicalScore.calculatePageBreaks", () => {
       expect(gs.pages[1].height).toEqual(70)
     })
   })
+
+  describe("Overflow collisions between staves and systems", () => {
+    // Overrides overflow of a single instrument, so instruments can differ within one row
+    const setInstrumentOverflow = (gs: GraphicalScore, instrumentIndex: number, top: number, bottom: number) => {
+      for (const measure of gs.instruments[instrumentIndex].measures as any[]) {
+        measure.getTopStaveOverflow = vi.fn(() => top)
+        measure.getBottomStaveOverflow = vi.fn(() => bottom)
+      }
+    }
+
+    it(`should widen the gap between instruments when the top overflow of the lower instrument
+    does not fit into the default gap`, () => {
+      const { gs, globalMeasures } = buildGraphicalScore(1, 2)
+      setInstrumentOverflow(gs, 1, 8, 0)
+      const rows = globalMeasuresToRows(globalMeasures)
+
+      gs.calculatePageBreaks(rows, mockSettings, Infinity)
+
+      // top overflow 8 + 1 clearance = 9 > default gap 5
+      expect(gs.pages[0].rows[0].relativeInstrumentsPosition).toEqual([0, 14])
+      expect(gs.pages[0].rows[0].systemYPosition).toEqual(0)
+      expect(gs.pages[0].rows[0].systemHeight).toEqual(19)
+      expect(gs.pages[0].height).toEqual(19)
+    })
+
+    it(`should widen the gap between instruments when the bottom overflow of the upper instrument
+    does not fit into the default gap`, () => {
+      const { gs, globalMeasures } = buildGraphicalScore(1, 2)
+      setInstrumentOverflow(gs, 0, 0, 6)
+      const rows = globalMeasuresToRows(globalMeasures)
+
+      gs.calculatePageBreaks(rows, mockSettings, Infinity)
+
+      // bottom overflow 6 + 1 clearance = 7 > default gap 5
+      expect(gs.pages[0].rows[0].relativeInstrumentsPosition).toEqual([0, 12])
+      expect(gs.pages[0].rows[0].systemHeight).toEqual(17)
+    })
+
+    it(`should keep the default gap between instruments when overflow fits into it`, () => {
+      const { gs, globalMeasures } = buildGraphicalScore(1, 2)
+      setInstrumentOverflow(gs, 0, 0, 3)
+      setInstrumentOverflow(gs, 1, 1, 0)
+      const rows = globalMeasuresToRows(globalMeasures)
+
+      gs.calculatePageBreaks(rows, mockSettings, Infinity)
+
+      // 3 + 1 + 1 clearance = 5 <= default gap 5
+      expect(gs.pages[0].rows[0].relativeInstrumentsPosition).toEqual([0, 10])
+      expect(gs.pages[0].rows[0].systemHeight).toEqual(15)
+    })
+
+    it(`should push the next system down when the bottom overflow of the previous system
+    and the top overflow of the next one do not fit into the default row gap`, () => {
+      // rows: [measures 0-1], [measures 2-3]
+      const { gs, globalMeasures } = buildGraphicalScore(4, 1, 4, 7)
+      const rows = globalMeasuresToRows(globalMeasures)
+
+      gs.calculatePageBreaks(rows, mockSettings, Infinity)
+
+      // 7 + 4 + 1 clearance = 12 > default row gap 10
+      expect(gs.pages[0].rows[0].systemYPosition).toEqual(4)
+      expect(gs.pages[0].rows[1].systemYPosition).toEqual(21)
+      expect(gs.pages[0].height).toEqual(33)
+    })
+
+    it(`should move a system to the next page when the widened gap no longer fits`, () => {
+      const { gs, globalMeasures } = buildGraphicalScore(4, 1, 4, 7)
+      const rows = globalMeasuresToRows(globalMeasures)
+
+      gs.calculatePageBreaks(rows, mockSettings, 30)
+
+      expect(gs.pages.length).toBe(2)
+      expect(gs.pages[0].rows.length).toBe(1)
+      expect(gs.pages[0].height).toEqual(30)
+      expect(gs.pages[1].rows.length).toBe(1)
+      expect(gs.pages[1].rows[0].systemYPosition).toEqual(4)
+      expect(gs.pages[1].height).toEqual(30)
+    })
+
+    it(`should account for the top overflow of a non-first system`, () => {
+      // rows: [measures 0-1], [measures 2-3]; only the second system has top overflow
+      const { gs, globalMeasures } = buildGraphicalScore(4, 1)
+      const rows = globalMeasuresToRows(globalMeasures)
+      for (const measure of gs.instruments[0].measures.slice(2) as any[]) {
+        measure.getTopStaveOverflow = vi.fn(() => 10)
+      }
+
+      gs.calculatePageBreaks(rows, mockSettings, Infinity)
+
+      // previous bottom overflow 0 + top overflow 10 + clearance 1 = 11 > default gap 10
+      // previous stave bottom 5 + gap 11 = 16
+      expect(gs.pages[0].rows[0].systemYPosition).toEqual(0)
+      expect(gs.pages[0].rows[1].systemYPosition).toEqual(16)
+    })
+  })
 })
