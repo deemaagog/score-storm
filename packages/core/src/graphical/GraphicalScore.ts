@@ -8,6 +8,10 @@ import { Clef } from "../model/Clef"
 import { KeySignature } from "../model/KeySignature"
 import { TimeSignature } from "../model/TimeSignature"
 
+// Minimum clear space (in staff spaces) kept between the ink of two adjacent staves or systems
+// when overflow (ledger lines, stems, etc.) has to share the gap between them.
+const MIN_CLEARANCE_IN_SPACES = 1
+
 export type InstrumentPosition = number
 
 export class Row {
@@ -209,7 +213,7 @@ export class GraphicalScore {
   calculatePageBreaks(rows: Pick<Row, "globalMeasures">[], settings: Settings, pageHeight: number) {
     this.pages = []
     let currentPage: Page = { height: 0, rows: [] }
-    let currentYPosition = 0
+    let previousStaveBottom = 0
     let previousBottomOverflow = 0
 
     for (let rowIndex = 0; rowIndex < rows.length; rowIndex++) {
@@ -218,14 +222,14 @@ export class GraphicalScore {
       // Calculate system layout for this row
       const { systemHeight, instrumentPositions, topOverflow, bottomOverflow } = this.calculateRowLayout(row, settings)
 
-      // Calculate total page height if we add this row
-      let potentialPageHeight = this.calculatePotentialPageHeight(
+      let systemYPosition = this.calculateSystemYPosition(
         currentPage,
-        systemHeight,
+        previousStaveBottom,
+        previousBottomOverflow,
         topOverflow,
-        bottomOverflow,
         settings,
       )
+      let potentialPageHeight = systemYPosition + systemHeight + bottomOverflow
 
       // Handle page break if needed
       if (this.shouldBreakPage(potentialPageHeight, pageHeight)) {
@@ -233,22 +237,18 @@ export class GraphicalScore {
 
         // Start new page
         currentPage = { height: 0, rows: [] }
-        currentYPosition = 0
+        previousStaveBottom = 0
         previousBottomOverflow = 0
 
-        // Recalculate page height for the new page
-        potentialPageHeight = this.calculatePotentialPageHeight(
+        // Recalculate position for the first row of the new page
+        systemYPosition = this.calculateSystemYPosition(
           currentPage,
-          systemHeight,
+          previousStaveBottom,
+          previousBottomOverflow,
           topOverflow,
-          bottomOverflow,
           settings,
         )
-      }
-
-      // Add top overflow space for first row on page
-      if (this.isFirstRowOnPage(currentPage)) {
-        currentYPosition += topOverflow
+        potentialPageHeight = systemYPosition + systemHeight + bottomOverflow
       }
 
       // Add row to current page
@@ -256,13 +256,13 @@ export class GraphicalScore {
         ...row,
         relativeInstrumentsPosition: instrumentPositions,
         systemHeight,
-        systemYPosition: currentYPosition,
+        systemYPosition,
       }
       currentPage.rows.push(completedRow)
 
       // Update page height and prepare for next row
-      currentPage.height = potentialPageHeight - previousBottomOverflow
-      currentYPosition = currentPage.height + settings.unit * settings.spaceBetweenStaveRows - bottomOverflow
+      currentPage.height = potentialPageHeight
+      previousStaveBottom = systemYPosition + systemHeight
       previousBottomOverflow = bottomOverflow
     }
 
@@ -270,60 +270,96 @@ export class GraphicalScore {
   }
 
   /**
+   * Y position of a system on the page. The first system on a page starts below its own top overflow,
+   * every other system starts a gap below the previous stave, widened if the overflow would collide.
+   */
+  private calculateSystemYPosition(
+    page: Page,
+    previousStaveBottom: number,
+    previousBottomOverflow: number,
+    topOverflow: number,
+    settings: Settings,
+  ): number {
+    if (this.isFirstRowOnPage(page)) {
+      return topOverflow
+    }
+
+    const defaultRowGap = settings.unit * settings.spaceBetweenStaveRows
+    return previousStaveBottom + this.calculateGap(previousBottomOverflow, topOverflow, defaultRowGap, settings)
+  }
+
+  /**
+   * Gap between two adjacent staves (or systems). Keeps the default gap when the overflow of the upper
+   * one plus the overflow of the lower one fits into it, otherwise widens it to keep the ink apart.
+   */
+  private calculateGap(
+    upperBottomOverflow: number,
+    lowerTopOverflow: number,
+    defaultGap: number,
+    settings: Settings,
+  ): number {
+    const overflow = upperBottomOverflow + lowerTopOverflow
+    if (overflow <= 0) {
+      return defaultGap
+    }
+    return Math.max(defaultGap, overflow + settings.unit * MIN_CLEARANCE_IN_SPACES)
+  }
+
+  /**
    * Calculates the complete layout information for a row including system height,
    * instrument positions, and overflow values
    */
   private calculateRowLayout(row: Pick<Row, "globalMeasures">, settings: Settings) {
-    let systemHeight = 0
-    let currentInstrumentPosition = 0
-    const instrumentPositions: InstrumentPosition[] = []
-    let topOverflow = 0
-    let bottomOverflow = 0
+    const instrumentHeight = settings.barlineHeight
+    const defaultInstrumentGap = settings.unit * settings.spaceBetweenInstrumentsRows
 
-    // Calculate positions and overflow for each instrument
+    // Overflow of each instrument's staff within this row
+    const instrumentTopOverflows: number[] = []
+    const instrumentBottomOverflows: number[] = []
     for (let instrumentIndex = 0; instrumentIndex < this.instruments.length; instrumentIndex++) {
-      // Set position for this instrument
-      instrumentPositions[instrumentIndex] = currentInstrumentPosition
-
-      // Add instrument height and spacing
-      const instrumentHeight = settings.barlineHeight
-      const spacingAbove = instrumentIndex > 0 ? settings.unit * settings.spaceBetweenInstrumentsRows : 0
-      systemHeight += instrumentHeight + spacingAbove
-      currentInstrumentPosition += instrumentHeight + settings.unit * settings.spaceBetweenInstrumentsRows
-
-      // Calculate overflow for each measure in this row
+      let topOverflow = 0
+      let bottomOverflow = 0
       for (const graphicalGlobalMeasure of row.globalMeasures) {
         const graphicalMeasure = this.instruments[instrumentIndex].measures[graphicalGlobalMeasure.globalMeasure.index]
-
-        // Only check top overflow for first instrument
-        if (instrumentIndex === 0) {
-          topOverflow = Math.max(topOverflow, graphicalMeasure.getTopStaveOverflow(settings))
-        }
-
-        // Only check bottom overflow for last instrument
-        if (instrumentIndex === this.instruments.length - 1) {
-          bottomOverflow = Math.max(bottomOverflow, graphicalMeasure.getBottomStaveOverflow(settings))
-        }
+        topOverflow = Math.max(topOverflow, graphicalMeasure.getTopStaveOverflow(settings))
+        bottomOverflow = Math.max(bottomOverflow, graphicalMeasure.getBottomStaveOverflow(settings))
       }
+      instrumentTopOverflows.push(topOverflow)
+      instrumentBottomOverflows.push(bottomOverflow)
+    }
+
+    // Place instruments top to bottom. The gap above each instrument widens when the overflow
+    // of the instrument above and of this instrument would collide.
+    const instrumentPositions: InstrumentPosition[] = []
+    let currentInstrumentPosition = 0
+    for (let instrumentIndex = 0; instrumentIndex < this.instruments.length; instrumentIndex++) {
+      if (instrumentIndex > 0) {
+        const gap = this.calculateGap(
+          instrumentBottomOverflows[instrumentIndex - 1],
+          instrumentTopOverflows[instrumentIndex],
+          defaultInstrumentGap,
+          settings,
+        )
+        currentInstrumentPosition += instrumentHeight + gap
+      }
+      instrumentPositions.push(currentInstrumentPosition)
+    }
+
+    const systemHeight =
+      instrumentPositions.length > 0 ? instrumentPositions[instrumentPositions.length - 1] + instrumentHeight : 0
+
+    // Overflow that sticks out above the system's top edge or below its bottom edge
+    let topOverflow = 0
+    let bottomOverflow = 0
+    for (let instrumentIndex = 0; instrumentIndex < instrumentPositions.length; instrumentIndex++) {
+      const instrumentTop = instrumentPositions[instrumentIndex]
+      const distanceToSystemBottom = systemHeight - (instrumentTop + instrumentHeight)
+
+      topOverflow = Math.max(topOverflow, instrumentTopOverflows[instrumentIndex] - instrumentTop)
+      bottomOverflow = Math.max(bottomOverflow, instrumentBottomOverflows[instrumentIndex] - distanceToSystemBottom)
     }
 
     return { systemHeight, instrumentPositions, topOverflow, bottomOverflow }
-  }
-
-  /**
-   * Calculates the total page height needed if we add a row with the given dimensions
-   */
-  private calculatePotentialPageHeight(
-    currentPage: Page,
-    systemHeight: number,
-    topOverflow: number,
-    bottomOverflow: number,
-    settings: Settings,
-  ): number {
-    const spaceBetweenRows = currentPage.rows.length > 0 ? settings.unit * settings.spaceBetweenStaveRows : 0
-    const topOverflowForPage = currentPage.rows.length > 0 ? 0 : topOverflow
-
-    return currentPage.height + spaceBetweenRows + systemHeight + topOverflowForPage + bottomOverflow
   }
 
   /**
