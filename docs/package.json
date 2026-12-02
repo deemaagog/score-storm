@@ -14,24 +14,24 @@
     "write-heading-ids": "docusaurus write-heading-ids"
   },
   "dependencies": {
-    "@docusaurus/core": "3.6.3",
-    "@docusaurus/preset-classic": "3.6.3",
-    "@docusaurus/theme-mermaid": "3.6.3",
-    "@mdx-js/react": "^3.0.0",
+    "@docusaurus/core": "3.10.2",
+    "@docusaurus/preset-classic": "3.10.2",
+    "@docusaurus/theme-mermaid": "3.10.2",
+    "@mdx-js/react": "^3.1.1",
     "@score-storm/canvas-renderer": "workspace:*",
     "@score-storm/core": "workspace:*",
     "@score-storm/musicxml-importer": "workspace:*",
     "@score-storm/svg-renderer": "workspace:*",
-    "clsx": "^2.0.0",
-    "prism-react-renderer": "^2.3.0",
+    "clsx": "^2.1.1",
+    "prism-react-renderer": "^2.4.1",
     "raw-loader": "^4.0.2",
     "react": "^18.0.0",
     "react-dom": "^18.0.0",
-    "tsuml2": "^0.17.0"
+    "tsuml2": "^0.17.1"
   },
   "devDependencies": {
-    "@docusaurus/module-type-aliases": "3.6.3",
-    "@docusaurus/types": "3.6.3"
+    "@docusaurus/module-type-aliases": "3.10.2",
+    "@docusaurus/types": "3.10.2"
   },
   "browserslist": {
     "production": [
