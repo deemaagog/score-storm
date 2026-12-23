@@ -4,7 +4,7 @@ import { Flag8thDown, Flag8thUp, Flag16thUp, Flag64thDown } from "./glyphs/flag"
 import { Settings } from "../Settings"
 import { IRenderer } from "../interfaces"
 import { getTextFromUnicode } from "../utils"
-import { Beat } from "../model/Beat"
+import { Beat, StemDirection } from "../model/Beat"
 import { Clef } from "../model/Clef"
 import { Instrument } from "../model/Instrument"
 import { Measure } from "../model/Measure"
@@ -17,14 +17,14 @@ const STEM_THICKNESS = 0.12
 const STEM_HEIGHT_CUT = 0.17
 
 // treble clef: B4 is the middle line, vertical shift is positive below it (in stave spaces)
-const createNote = (step: string, octave: number, base: string = "quarter") => {
+const createNote = (step: string, octave: number, base: string = "quarter", stemDirection?: StemDirection) => {
   const instrument = new Instrument({ name: "", shortName: "" })
   const measure = new Measure()
   measure.clef = new Clef("G", -2)
   measure.instrument = instrument
   instrument.measures = [measure]
 
-  const beat = new Beat({ duration: { base }, notes: [{ pitch: { step, octave } }] }, measure)
+  const beat = new Beat({ duration: { base }, notes: [{ pitch: { step, octave } }], stemDirection }, measure)
   return new GraphicalNoteEvent(beat)
 }
 
@@ -52,6 +52,47 @@ describe("GraphicalNoteEvent stems", () => {
       ["F", 7, "down"],
     ])("%s%i gets stem %s", (step, octave, direction) => {
       expect(createNote(step, octave).stemDirection).toBe(direction)
+    })
+  })
+
+  describe("forced direction", () => {
+    it.each([
+      ["E", 3, "down"], // would be up automatically
+      ["F", 7, "up"], // would be down automatically
+      ["B", 4, "up"], // middle line
+      ["C", 5, "up"],
+    ] as const)("%s%i keeps the forced stem %s", (step, octave, direction) => {
+      expect(createNote(step, octave, "quarter", direction).stemDirection).toBe(direction)
+    })
+
+    it("keeps the automatic direction when it is forced to the same value", () => {
+      expect(createNote("E", 3, "quarter", "up").stemDirection).toBe("up")
+      expect(createNote("F", 7, "quarter", "down").stemDirection).toBe("down")
+    })
+
+    it("uses the flag matching the forced direction", () => {
+      expect(createNote("C", 5, "eighth", "up").flagGlyph).toBe(Flag8thUp)
+      expect(createNote("A", 4, "eighth", "down").flagGlyph).toBe(Flag8thDown)
+    })
+
+    it("keeps the standard stem length when the stem points away from the middle line", () => {
+      expect(createNote("F", 7, "quarter", "up").stemLength).toBe(3.5)
+      expect(createNote("E", 3, "quarter", "down").stemLength).toBe(3.5)
+    })
+
+    it("still reaches the middle line when the stem forced towards it", () => {
+      expect(createNote("F", 7, "quarter", "down").stemLength).toBe(9)
+      expect(createNote("E", 3, "quarter", "up").stemLength).toBe(5.5)
+    })
+
+    it("accounts for the forced stem in the stave overflow", () => {
+      // F7 with a stem up: the stem goes 3.5 spaces above the notehead, away from the staff
+      const note = createNote("F", 7, "quarter", "up")
+      expect(note.getTopStaveOverflow(settings)).toBeCloseTo(3.5 * unit + 9 * unit - midStave, 5)
+
+      // E3 with a stem down: the stem goes 3.5 spaces below the notehead, away from the staff
+      const lowNote = createNote("E", 3, "quarter", "down")
+      expect(lowNote.getBottomStaveOverflow(settings)).toBeCloseTo(5.5 * unit + 3.5 * unit - midStave, 5)
     })
   })
 

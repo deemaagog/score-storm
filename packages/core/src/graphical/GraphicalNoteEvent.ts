@@ -1,7 +1,7 @@
 import { note } from "@tonaljs/pitch-note"
 import { Settings } from "../Settings"
 import { IRenderer } from "../interfaces"
-import { Note, Beat } from "../model/Beat"
+import { Note, Beat, StemDirection } from "../model/Beat"
 import { getTextFromUnicode } from "../utils"
 import { DoubleFlat, DoubleSharp, Flat, Natural, Sharp } from "./glyphs/accidental"
 import { NoteheadHalf, NoteheadQuarter, NoteheadWhole } from "./glyphs/notehead"
@@ -23,8 +23,6 @@ const STEM_HEIGHT = 3.5
 const STEM_HEIGHT_CUT = 0.17
 
 const LEDGER_LINE_LENGTH = 1.8
-
-export type StemDirection = "up" | "down"
 
 type GlyphMap = Record<string, Glyph>
 type FlagMap = Record<string, Glyph>
@@ -271,18 +269,23 @@ export class GraphicalNoteEvent implements IGraphical {
   }
 
   /**
-   * Notes on the middle line or above it get stems down, notes below it get stems up.
-   * verticalShift is positive below the middle line.
+   * A forced direction from the model wins. Otherwise notes on the middle line or above it get stems down,
+   * notes below it get stems up. verticalShift is positive below the middle line.
    */
   calculateStemDirection(): StemDirection {
-    return this.verticalShift > 0 ? "up" : "down"
+    return this.noteEvent.stemDirection ?? (this.verticalShift > 0 ? "up" : "down")
   }
 
   /**
-   * Standard stem length, extended for notes far from the staff so that the stem always reaches the middle line.
+   * Standard stem length, extended for notes far from the staff so that the stem reaches the middle line.
+   * A stem that points away from the middle line (possible only with a forced direction) keeps the standard length.
    */
   calculateStemLength(): number {
-    return Math.max(STEM_HEIGHT, Math.abs(this.verticalShift))
+    const pointsToMiddleLine =
+      (this.stemDirection === "up" && this.verticalShift > 0) ||
+      (this.stemDirection === "down" && this.verticalShift < 0)
+
+    return pointsToMiddleLine ? Math.max(STEM_HEIGHT, Math.abs(this.verticalShift)) : STEM_HEIGHT
   }
 
   getBeatOffsetLeft(): number {
