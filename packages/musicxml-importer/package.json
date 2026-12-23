@@ -19,7 +19,7 @@
   "license": "MIT",
   "dependencies": {
     "@score-storm/core": "workspace:*",
-    "mnxconverter": "^1.0.1"
+    "mnxconverter": "^1.4.1"
   },
   "devDependencies": {
     "@score-storm/eslint-config": "workspace:*",

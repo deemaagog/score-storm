@@ -24,16 +24,26 @@ type Rest = {
   position?: number
 }
 
+export type StemDirection = "up" | "down"
+
 export class Beat {
   readonly uid = crypto.randomUUID()
   duration: NoteDuration
   durationValue: number
   notes?: Note[]
   rest?: Rest
+  /**
+   * Forced stem direction (MNX event "stemDirection"). When it is not set, the direction is chosen automatically
+   * by the renderer based on the position of the note.
+   */
+  stemDirection?: StemDirection
   measure!: Measure
 
-  constructor(params: { duration?: NoteDuration; notes?: Note[]; rest?: Rest }, measure: Measure) {
-    const { duration, notes, rest } = params
+  constructor(
+    params: { duration?: NoteDuration; notes?: Note[]; rest?: Rest; stemDirection?: StemDirection },
+    measure: Measure,
+  ) {
+    const { duration, notes, rest, stemDirection } = params
 
     if (!duration) {
       throw new Error(`Duration is not defined`)
@@ -41,12 +51,16 @@ export class Beat {
     if (notes && notes.length > 1) {
       throw new Error(`Chords are not supported`)
     }
+    if (stemDirection !== undefined && stemDirection !== "up" && stemDirection !== "down") {
+      throw new Error(`Invalid stem direction ${stemDirection}`)
+    }
 
     this.measure = measure
 
     this.duration = duration
     this.notes = notes
     this.rest = rest
+    this.stemDirection = stemDirection
 
     this.durationValue = this.getDurationValue(duration.base)
   }

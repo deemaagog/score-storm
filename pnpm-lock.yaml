@@ -254,8 +254,8 @@ importers:
         specifier: workspace:*
         version: link:../core
       mnxconverter:
-        specifier: ^1.0.1
-        version: 1.0.1
+        specifier: ^1.4.1
+        version: 1.4.1
     devDependencies:
       '@score-storm/eslint-config':
         specifier: workspace:*
@@ -3296,6 +3296,10 @@ packages:
 
   '@webassemblyjs/wast-printer@1.14.1':
     resolution: {integrity: sha512-kPSSXE6De1XOR820C90RIo2ogvZG+c3KiHzqUoO/F34Y2shGzesfqv7o57xrxovZJH/MetF5UjroJ/R/3isoiw==}
+
+  '@xmldom/xmldom@0.9.12':
+    resolution: {integrity: sha512-5AXjrcMClTryPe9LgZrygpB1lj7s0S9E0+W+AHaVKAVyHanafK86iPSvG5xHVSp/jC+VH1UXu0TAEmY279xH7A==}
+    engines: {node: '>=14.6'}
 
   '@xtuc/ieee754@1.2.0':
     resolution: {integrity: sha512-DX8nKgqcGwsc0eJSqYt5lwP4DH5FlHnmuWWBRy7X0NcaGR0ZtuyeESgMwTYVEtxmsNGY+qit4QYT/MIYTOTPeA==}
@@ -6805,8 +6809,8 @@ packages:
     engines: {node: '>=10'}
     hasBin: true
 
-  mnxconverter@1.0.1:
-    resolution: {integrity: sha512-5UR8MJ0ygIt1dsZkkfFdxEhjUuizNKA++/r0wIEOHkuY87kfZxQeTXAau+NNbQKTVvFO6eNwU2jQy3Rw8N0IHw==}
+  mnxconverter@1.4.1:
+    resolution: {integrity: sha512-OafQJKMLjtFPdkzPDRcPuHd6nTNntSy/tRigVCkx0bGtvu6Z0L1mZ0DTgaSaLVUXRO4lrLMhDXXZB84sywjFKA==}
     engines: {node: '>=12.0'}
 
   mrmime@2.0.0:
@@ -9327,6 +9331,10 @@ packages:
   xml-js@1.6.11:
     resolution: {integrity: sha512-7rVi2KMfwfWFl+GpPg6m80IVMWXLRjO+PxTq7V2CDhoGak0wzYzFgUY2m4XJ47OGdXd8eLE8EmwfAmdjw7lC1g==}
     hasBin: true
+
+  xpath@0.0.34:
+    resolution: {integrity: sha512-FxF6+rkr1rNSQrhUNYrAFJpRXNzlDoMxeXN5qI84939ylEv3qqPFKa85Oxr6tDaJKqwW6KKyo2v26TSv3k6LeA==}
+    engines: {node: '>=0.6.0'}
 
   y18n@5.0.8:
     resolution: {integrity: sha512-0pfFzegeDWJHJIAmTLRP2DwHjdF5s7jo9tuztdQxAhINCdvS+3nGINqPd00AphqJR/0LhANUS6/+7SCb98YOfA==}
@@ -13719,6 +13727,8 @@ snapshots:
       '@webassemblyjs/ast': 1.14.1
       '@xtuc/long': 4.2.2
 
+  '@xmldom/xmldom@0.9.12': {}
+
   '@xtuc/ieee754@1.2.0': {}
 
   '@xtuc/long@4.2.2': {}
@@ -18092,9 +18102,11 @@ snapshots:
 
   mkdirp@3.0.1: {}
 
-  mnxconverter@1.0.1:
+  mnxconverter@1.4.1:
     dependencies:
+      '@xmldom/xmldom': 0.9.12
       fraction.js: 4.3.7
+      xpath: 0.0.34
 
   mrmime@2.0.0: {}
 
@@ -20872,6 +20884,8 @@ snapshots:
   xml-js@1.6.11:
     dependencies:
       sax: 1.4.1
+
+  xpath@0.0.34: {}
 
   y18n@5.0.8: {}
 
