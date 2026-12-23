@@ -32,6 +32,7 @@ export class CloneMeasureCommand implements ICommand {
           {
             duration: { ...event.duration },
             rest: event.rest,
+            stemDirection: event.stemDirection,
             notes: event.notes?.map((note) => {
               return {
                 pitch: { ...note.pitch },

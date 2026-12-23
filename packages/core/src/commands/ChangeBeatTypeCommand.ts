@@ -28,6 +28,8 @@ export class ChangeBeatTypeCommand implements ICommand {
     } else {
       this.beat.rest = {}
       this.beat.notes = undefined
+      // a rest has no stem, so a forced stem direction would be meaningless
+      this.beat.stemDirection = undefined
     }
   }
 
