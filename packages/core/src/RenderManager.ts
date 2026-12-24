@@ -153,11 +153,14 @@ class RenderManager {
 
     this.graphicalScore = this.buildGraphical(score)
 
-    const pageDimensions = this.scoreStorm.getLayout().getPageDimensions(this.renderer.getContainerWidth())
-    const rows = this.graphicalScore.calculateLineBreaks(pageDimensions.width, this.scoreStorm.settings)
-    this.graphicalScore.calculateXPositions(rows, this.scoreStorm.settings)
+    const containerWidth = this.renderer.getContainerWidth()
+    const pageDimensions = this.layout.getPageDimensions(containerWidth)
+    const margins = this.layout.getPageMargins(containerWidth)
+    const contentWidth = pageDimensions.width - margins.left - margins.right
+    const rows = this.graphicalScore.calculateLineBreaks(contentWidth, this.scoreStorm.settings)
+    this.graphicalScore.calculateXPositions(rows, this.scoreStorm.settings, margins.left)
     // TODO: handle errors
-    this.graphicalScore.calculatePageBreaks(rows, this.scoreStorm.settings, pageDimensions.height)
+    this.graphicalScore.calculatePageBreaks(rows, this.scoreStorm.settings, pageDimensions.height, margins)
 
     // clear
     this.editorManager.clear()
@@ -208,7 +211,7 @@ class RenderManager {
       // draw start bar line
       if (row.relativeInstrumentsPosition.length > 1) {
         this.renderer.drawRect(
-          0,
+          row.globalMeasures[0].x,
           row.systemYPosition + row.relativeInstrumentsPosition[0],
           this.scoreStorm.settings.barLineThickness,
           row.systemYPosition +

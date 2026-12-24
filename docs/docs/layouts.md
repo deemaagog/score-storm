@@ -25,3 +25,16 @@ Usage:
 const scoreStorm = new ScoreStorm()
 scoreStorm.setLayout(new PageLayout())
 ```
+
+The page is A4 with 15 mm margins by default. Page size and margins are set in millimetres:
+
+```ts
+scoreStorm.setLayout(
+  new PageLayout({
+    pageSize: { width: 216, height: 279 }, // US Letter
+    margins: { top: 20, bottom: 20 }, // left and right stay 15
+  }),
+)
+```
+
+The page is scaled to fill the container width, and the margins scale with it.
