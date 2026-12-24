@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test"
+import fs from "fs"
+import path from "path"
 import { test } from "../parametrized-test"
-import { Score, TimeSignature } from "@score-storm/core"
 
 // todo: move to global setup
 test.beforeEach(async ({ page, renderer }) => {
@@ -25,8 +26,9 @@ test.afterEach(async ({ page }) => {
 })
 
 test("correctly renders multi page score", async ({ page }) => {
-  await page.evaluate(() => {
+  const inputXmlString = fs.readFileSync(path.join(__dirname, "multi-page.musicxml"), "utf8")
+  await page.evaluate((xml) => {
     window.setPageLayout()
-    window.scoreStorm.setScore(window.getDefaultScore(20))
-  })
+    window.scoreStorm.setScore(window.getScoreFormMusicXml(xml))
+  }, inputXmlString)
 })

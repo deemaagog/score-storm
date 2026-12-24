@@ -7,10 +7,13 @@ import { GraphicalInstrument } from "./GraphicalInstrument"
 import { Clef } from "../model/Clef"
 import { KeySignature } from "../model/KeySignature"
 import { TimeSignature } from "../model/TimeSignature"
+import { PageMargins } from "../layouts"
 
 // Minimum clear space (in staff spaces) kept between the ink of two adjacent staves or systems
 // when overflow (ledger lines, stems, etc.) has to share the gap between them.
 const MIN_CLEARANCE_IN_SPACES = 1
+
+type VerticalMargins = Pick<PageMargins, "top" | "bottom">
 
 export type InstrumentPosition = number
 
@@ -214,9 +217,9 @@ export class GraphicalScore {
    * Sets x of the measures and of everything inside them. Must run after line breaking (measure widths and
    * justification are final) and before page breaking, so that vertical layout can rely on x positions.
    */
-  calculateXPositions(rows: Pick<Row, "globalMeasures">[], settings: Settings) {
+  calculateXPositions(rows: Pick<Row, "globalMeasures">[], settings: Settings, startX: number = 0) {
     for (const row of rows) {
-      let x = 0
+      let x = startX
       for (const graphicalGlobalMeasure of row.globalMeasures) {
         graphicalGlobalMeasure.x = x
         for (const instrument of this.instruments) {
@@ -228,7 +231,15 @@ export class GraphicalScore {
     }
   }
 
-  calculatePageBreaks(rows: Pick<Row, "globalMeasures">[], settings: Settings, pageHeight: number) {
+  /**
+   * Margins are measured to the ink: overflow (ledger lines, stems, etc.) stays inside the margins.
+   */
+  calculatePageBreaks(
+    rows: Pick<Row, "globalMeasures">[],
+    settings: Settings,
+    pageHeight: number,
+    margins: VerticalMargins = { top: 0, bottom: 0 },
+  ) {
     this.pages = []
     let currentPage: Page = { height: 0, rows: [] }
     let previousStaveBottom = 0
@@ -246,8 +257,9 @@ export class GraphicalScore {
         previousBottomOverflow,
         topOverflow,
         settings,
+        margins.top,
       )
-      let potentialPageHeight = systemYPosition + systemHeight + bottomOverflow
+      let potentialPageHeight = systemYPosition + systemHeight + bottomOverflow + margins.bottom
 
       // Handle page break if needed
       if (this.shouldBreakPage(potentialPageHeight, pageHeight)) {
@@ -265,8 +277,9 @@ export class GraphicalScore {
           previousBottomOverflow,
           topOverflow,
           settings,
+          margins.top,
         )
-        potentialPageHeight = systemYPosition + systemHeight + bottomOverflow
+        potentialPageHeight = systemYPosition + systemHeight + bottomOverflow + margins.bottom
       }
 
       // Add row to current page
@@ -288,8 +301,8 @@ export class GraphicalScore {
   }
 
   /**
-   * Y position of a system on the page. The first system on a page starts below its own top overflow,
-   * every other system starts a gap below the previous stave, widened if the overflow would collide.
+   * Y position of a system on the page. The first system on a page starts at the top margin plus its own
+   * top overflow; every other system starts a gap below the previous stave, widened if the overflow would collide.
    */
   private calculateSystemYPosition(
     page: Page,
@@ -297,9 +310,10 @@ export class GraphicalScore {
     previousBottomOverflow: number,
     topOverflow: number,
     settings: Settings,
+    marginTop: number,
   ): number {
     if (this.isFirstRowOnPage(page)) {
-      return topOverflow
+      return marginTop + topOverflow
     }
 
     const defaultRowGap = settings.unit * settings.spaceBetweenStaveRows

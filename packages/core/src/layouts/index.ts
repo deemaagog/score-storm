@@ -1,3 +1,3 @@
-export { type ILayout } from "./ILayout"
+export { type ILayout, type PageMargins, type PageSize } from "./ILayout"
 export { FlowLayout } from "./FlowLayout"
-export { PageLayout } from "./PageLayout"
+export { PageLayout, type PageLayoutOptions } from "./PageLayout"
