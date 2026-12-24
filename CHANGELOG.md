@@ -3,6 +3,20 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.5.0](https://github.com/deemaagog/score-storm/compare/v0.4.0...v0.5.0) (2026-12-24)
+
+### Bug Fixes
+
+* widen stave gaps to prevent overflow collisions ([8b587ba](https://github.com/deemaagog/score-storm/commit/8b587ba0f1935da9072c8735cdb58c1f783fba91)) - by @deemaagog
+
+### Features
+
+* change stem direction command ([577fcf6](https://github.com/deemaagog/score-storm/commit/577fcf6c7aa0cb5474c03da1ab6bc7cde09c4e8f)) - by @deemaagog
+* implement key signature rendering and editing ([7d73f15](https://github.com/deemaagog/score-storm/commit/7d73f15de80028a4ec173b3634e923e4e6233764)) - by @deemaagog
+* implement stems ([a41fa4c](https://github.com/deemaagog/score-storm/commit/a41fa4cd4331246ead19ab0a1f870c8eed35d824)) - by @deemaagog
+* respect forced stems ([4aebfeb](https://github.com/deemaagog/score-storm/commit/4aebfeb8adbc99057f25283e5a3c38c1780794ff)) - by @deemaagog
+* upgrade mnxconverter to 1.4.1 ([2cff4bb](https://github.com/deemaagog/score-storm/commit/2cff4bb63a67f48d224b8fa7e5b49ba1462c861c)) - by @deemaagog
+
 # [0.4.0](https://github.com/deemaagog/score-storm/compare/v0.3.4...v0.4.0) (2026-09-20)
 
 ### Bug Fixes

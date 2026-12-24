@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.5.0](https://github.com/deemaagog/score-storm/compare/v0.4.0...v0.5.0) (2026-12-24)
+
+### Features
+
+* change stem direction command ([577fcf6](https://github.com/deemaagog/score-storm/commit/577fcf6c7aa0cb5474c03da1ab6bc7cde09c4e8f)) - by @deemaagog
+* implement key signature rendering and editing ([7d73f15](https://github.com/deemaagog/score-storm/commit/7d73f15de80028a4ec173b3634e923e4e6233764)) - by @deemaagog
+
 # [0.4.0](https://github.com/deemaagog/score-storm/compare/v0.3.4...v0.4.0) (2026-09-20)
 
 ### Bug Fixes
