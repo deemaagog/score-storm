@@ -2,6 +2,7 @@ import { Settings } from "../Settings"
 import { IRenderer } from "../interfaces"
 import { Measure } from "../model/Measure"
 import { GraphicalClef } from "./GraphicalClef"
+import { GraphicalGlobalMeasure } from "./GraphicalGlobalMeasure"
 import { GraphicalKeySignature } from "./GraphicalKeySignature"
 import { GraphicalNoteEvent } from "./GraphicalNoteEvent"
 import { GraphicalRestEvent } from "./GraphicalRestEvent"
@@ -16,6 +17,40 @@ export class GraphicalMeasure {
 
   constructor(measure: Measure) {
     this.measure = measure
+  }
+
+  /**
+   * Sets x of every element of the measure and of the global beats its events belong to.
+   * Requires the global measure to be justified and to have its own x.
+   */
+  calculateXPositions(graphicalGlobalMeasure: GraphicalGlobalMeasure, settings: Settings) {
+    let x = graphicalGlobalMeasure.x
+
+    if (this.clef) {
+      x += settings.unit * settings.clefMargin
+      this.clef.setX(x)
+      x += settings.unit * graphicalGlobalMeasure.clefRelativeWidth
+    }
+
+    if (this.key) {
+      x += settings.unit * settings.keySignatureMargin
+      this.key.setX(x)
+      x += settings.unit * graphicalGlobalMeasure.keySignatureRelativeWidth
+    }
+
+    if (this.time) {
+      x += settings.unit * settings.timeSignatureMargin
+      this.time.setX(x)
+      x += settings.unit * graphicalGlobalMeasure.timeSignatureRelativeWidth
+    }
+
+    x += settings.unit * settings.contentMargin
+
+    for (const event of this.events) {
+      const graphicalGlobalBeat = graphicalGlobalMeasure.globalBeatByBeat.get(event)!
+      graphicalGlobalBeat.x = x + graphicalGlobalBeat.contentXInSpaces * settings.unit
+      event.setX(graphicalGlobalBeat.x)
+    }
   }
 
   getTopStaveOverflow(settings: Settings) {

@@ -54,9 +54,12 @@ export class GraphicalClef implements IGraphical {
     this.width = clefGlyphWidth
   }
 
-  setPosition(x: number, y: number, settings: Settings): void {
+  setX(x: number): void {
     this.x = x
-    this.y = y + this.verticalShift * settings.unit
+  }
+
+  setY(staveMiddleY: number, settings: Settings): void {
+    this.y = staveMiddleY + this.verticalShift * settings.unit
   }
 
   getBBox(settings: Settings): BBox {
