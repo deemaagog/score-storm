@@ -5,7 +5,6 @@ import { distributeSpringWidths, rhythmicGap, sliceDurationInQuarters, SpacingSl
 import { GraphicalGlobalBeat } from "./GraphicalGlobalBeat"
 import { GraphicalNoteEvent } from "./GraphicalNoteEvent"
 import { GraphicalRestEvent } from "./GraphicalRestEvent"
-import { Point } from "./interfaces"
 
 interface ContentSpacingLayout {
   leadingOffset: number
@@ -24,7 +23,8 @@ export class GraphicalGlobalMeasure {
   minContentWidth!: number // notes/rests only, measure attributes are not taken into account
   width!: number // actual width calculated at the time of line breaking
   height!: number
-  position!: Point
+  x: number = 0 // relative to the start of the row, set in the layout phase
+  y: number = 0 // relative to the top of the page, set when the page is rendered
 
   // horizontal relative positions
   timeSignatureRelativeWidth = 0
@@ -33,10 +33,6 @@ export class GraphicalGlobalMeasure {
 
   constructor(globalMeasure: GlobalMeasure) {
     this.globalMeasure = globalMeasure
-  }
-
-  setPosition(position: Point): void {
-    this.position = position
   }
 
   calculateMinContentWidth(settings: Settings) {

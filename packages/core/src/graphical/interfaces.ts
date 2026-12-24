@@ -29,11 +29,13 @@ export interface IGraphical {
   x: number
   y: number
 
-  setPosition(x: number, y: number, settings: Settings): void
+  /** Set in the layout phase, before page breaks are calculated */
+  setX(x: number): void
+
+  /** Set once the vertical position of the stave is known */
+  setY(staveMiddleY: number, settings: Settings): void
 
   render(renderer: IRenderer, settings: Settings): void
 
   getBBox(settings: Settings): BBox
 }
-
-export type Point = { x: number; y: number }

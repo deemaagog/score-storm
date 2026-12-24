@@ -72,9 +72,12 @@ export class GraphicalTimeSignature implements IGraphical {
     this.width = Math.max(countGlyphWidth, unitGlyphWidth)
   }
 
-  setPosition(x: number, y: number): void {
+  setX(x: number): void {
     this.x = x
-    this.y = y
+  }
+
+  setY(staveMiddleY: number): void {
+    this.y = staveMiddleY
   }
 
   getBBox(settings: Settings): BBox {

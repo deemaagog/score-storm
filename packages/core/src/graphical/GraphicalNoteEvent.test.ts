@@ -203,7 +203,8 @@ describe("GraphicalNoteEvent stems", () => {
     it("draws a stem-up stem on the right edge of the notehead going up", () => {
       const note = createNote("G", 4)
       const renderer = createMockRenderer()
-      note.setPosition(x, y, settings)
+      note.setX(x)
+      note.setY(y, settings)
       note.render(renderer, settings)
 
       const noteY = y + 1 * unit // G4 is one space below the middle line
@@ -218,7 +219,8 @@ describe("GraphicalNoteEvent stems", () => {
     it("draws a stem-down stem on the left edge of the notehead going down", () => {
       const note = createNote("C", 5)
       const renderer = createMockRenderer()
-      note.setPosition(x, y, settings)
+      note.setX(x)
+      note.setY(y, settings)
       note.render(renderer, settings)
 
       const noteY = y - 0.5 * unit // C5 is half a space above the middle line
@@ -233,7 +235,8 @@ describe("GraphicalNoteEvent stems", () => {
     it("attaches a down flag to the bottom end of the stem", () => {
       const note = createNote("C", 5, "eighth")
       const renderer = createMockRenderer()
-      note.setPosition(x, y, settings)
+      note.setX(x)
+      note.setY(y, settings)
       note.render(renderer, settings)
 
       const noteY = y - 0.5 * unit
@@ -243,7 +246,8 @@ describe("GraphicalNoteEvent stems", () => {
     it("attaches an up flag to the top end of the stem", () => {
       const note = createNote("G", 4, "eighth")
       const renderer = createMockRenderer()
-      note.setPosition(x, y, settings)
+      note.setX(x)
+      note.setY(y, settings)
       note.render(renderer, settings)
 
       const noteY = y + 1 * unit
@@ -257,7 +261,8 @@ describe("GraphicalNoteEvent stems", () => {
     it("draws no stem for a whole note", () => {
       const note = createNote("C", 5, "whole")
       const renderer = createMockRenderer()
-      note.setPosition(x, y, settings)
+      note.setX(x)
+      note.setY(y, settings)
       note.render(renderer, settings)
 
       expect(renderer.drawRect).not.toHaveBeenCalled()

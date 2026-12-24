@@ -23,11 +23,11 @@ export const Cursor: React.FC = () => {
 
       const firstGlobalMeasure = graphicalScore.globalMeasures[0]
       const firstGlobalBeat = firstGlobalMeasure.globalBeats[0]
-      const firstBeatPosition = firstGlobalBeat.position!
-      const initialY = firstGlobalMeasure.position!.y
+      const firstBeatX = firstGlobalBeat.x
+      const initialY = firstGlobalMeasure.y
 
       setCursorParams({
-        x: firstBeatPosition.x,
+        x: firstBeatX,
         y: initialY,
         height: firstGlobalMeasure.height,
         width: scoreStorm.getSettings().unit,
@@ -58,25 +58,25 @@ export const Cursor: React.FC = () => {
           const row = page.rows[ri]
           for (let gm = 0; gm < row.globalMeasures.length; gm++) {
             const graphicalGlobalMeasure = row.globalMeasures[gm]
-            const currentY = graphicalGlobalMeasure.position!.y + pageOffset
+            const currentY = graphicalGlobalMeasure.y + pageOffset
             const isNewRow = previousY != 0 && previousY !== currentY
 
             for (let gb = 0; gb < graphicalGlobalMeasure.globalBeats.length; gb++) {
               const graphicalGlobalBeat = graphicalGlobalMeasure.globalBeats[gb]
-              const translateX = graphicalGlobalBeat.position!.x - firstBeatPosition.x
+              const translateX = graphicalGlobalBeat.x - firstBeatX
               const translateY = currentY - initialY
 
               if (isNewRow && gb === 0) {
                 const prevGlobalBeats = prevGraphicalGlobalMeasure.globalBeats
                 const prevGraphicalGlobalBeat = prevGlobalBeats[prevGlobalBeats.length - 1]
                 const prevMeasureEndX =
-                  prevGraphicalGlobalMeasure.position!.x +
+                  prevGraphicalGlobalMeasure.x +
                   prevGraphicalGlobalMeasure.width -
-                  prevGraphicalGlobalBeat.position!.x -
+                  prevGraphicalGlobalBeat.x -
                   scoreStorm.getSettings().unit // minus barline width
 
                 keyFrames.push({
-                  transform: `translate(${prevGraphicalGlobalBeat.position!.x - firstBeatPosition.x + prevMeasureEndX}px,${prevGraphicalGlobalMeasure.position!.y + (ri === 0 ? previousPageOffset : pageOffset) - initialY}px)`,
+                  transform: `translate(${prevGraphicalGlobalBeat.x - firstBeatX + prevMeasureEndX}px,${prevGraphicalGlobalMeasure.y + (ri === 0 ? previousPageOffset : pageOffset) - initialY}px)`,
                   offset,
                 })
                 keyFrames.push({
@@ -104,13 +104,13 @@ export const Cursor: React.FC = () => {
       const lastGlobalBeats = lastGraphicalGlobalMeasure.globalBeats
       const lastGraphicalGlobalBeat = lastGlobalBeats[lastGlobalBeats.length - 1]
       const measureEndX =
-        lastGraphicalGlobalMeasure.position!.x +
+        lastGraphicalGlobalMeasure.x +
         lastGraphicalGlobalMeasure.width -
-        lastGraphicalGlobalBeat.position!.x -
+        lastGraphicalGlobalBeat.x -
         scoreStorm.getSettings().unit // minus barline width
 
       keyFrames.push({
-        transform: `translate(${lastGraphicalGlobalBeat.position!.x - firstBeatPosition.x + measureEndX}px,${lastGraphicalGlobalMeasure.position!.y + pageOffset - initialY}px)`,
+        transform: `translate(${lastGraphicalGlobalBeat.x - firstBeatX + measureEndX}px,${lastGraphicalGlobalMeasure.y + pageOffset - initialY}px)`,
         offset: 1,
       })
 

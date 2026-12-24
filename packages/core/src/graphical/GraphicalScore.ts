@@ -210,6 +210,24 @@ export class GraphicalScore {
     }
   }
 
+  /**
+   * Sets x of the measures and of everything inside them. Must run after line breaking (measure widths and
+   * justification are final) and before page breaking, so that vertical layout can rely on x positions.
+   */
+  calculateXPositions(rows: Pick<Row, "globalMeasures">[], settings: Settings) {
+    for (const row of rows) {
+      let x = 0
+      for (const graphicalGlobalMeasure of row.globalMeasures) {
+        graphicalGlobalMeasure.x = x
+        for (const instrument of this.instruments) {
+          const graphicalMeasure = instrument.measures[graphicalGlobalMeasure.globalMeasure.index]
+          graphicalMeasure.calculateXPositions(graphicalGlobalMeasure, settings)
+        }
+        x += graphicalGlobalMeasure.width
+      }
+    }
+  }
+
   calculatePageBreaks(rows: Pick<Row, "globalMeasures">[], settings: Settings, pageHeight: number) {
     this.pages = []
     let currentPage: Page = { height: 0, rows: [] }

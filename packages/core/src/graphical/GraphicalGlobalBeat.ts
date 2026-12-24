@@ -1,7 +1,6 @@
 import { GlobalBeat } from "../model/GlobalBeat"
 import { GraphicalNoteEvent } from "./GraphicalNoteEvent"
 import { GraphicalRestEvent } from "./GraphicalRestEvent"
-import { Point } from "./interfaces"
 
 export class GraphicalGlobalBeat {
   readonly globalBeat: GlobalBeat
@@ -10,7 +9,7 @@ export class GraphicalGlobalBeat {
   offsetLeft: number = 0
   offsetRight: number = 0
   contentXInSpaces: number = 0
-  position?: Point
+  x: number = 0 // relative to the start of the row, set in the layout phase
 
   constructor(globalBeat: GlobalBeat) {
     this.globalBeat = globalBeat
@@ -19,9 +18,5 @@ export class GraphicalGlobalBeat {
   setOffsets(offsetLeft: number, offsetRight: number) {
     this.offsetLeft = offsetLeft
     this.offsetRight = offsetRight
-  }
-
-  setPosition(position: Point): void {
-    this.position = position
   }
 }

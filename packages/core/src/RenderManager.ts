@@ -22,7 +22,6 @@ class RenderManager {
   private renderer!: IRenderer
   private editorManager: EditorManager
   private layout!: ILayout
-  private x: number = 0
   private y: number = 0
   private currentPageIndex: number = 0
 
@@ -156,6 +155,7 @@ class RenderManager {
 
     const pageDimensions = this.scoreStorm.getLayout().getPageDimensions(this.renderer.getContainerWidth())
     const rows = this.graphicalScore.calculateLineBreaks(pageDimensions.width, this.scoreStorm.settings)
+    this.graphicalScore.calculateXPositions(rows, this.scoreStorm.settings)
     // TODO: handle errors
     this.graphicalScore.calculatePageBreaks(rows, this.scoreStorm.settings, pageDimensions.height)
 
@@ -166,7 +166,6 @@ class RenderManager {
     for (let i = 0; i < this.graphicalScore.pages.length; i++) {
       const page = this.graphicalScore.pages[i]
       const isLastPage = i === this.graphicalScore.pages.length - 1
-      this.x = 0
       this.y = 0
       this.currentPageIndex = i
       // set sizes and other stuff
@@ -185,7 +184,6 @@ class RenderManager {
   }
 
   renderPage(page: Page, isLastPage: boolean) {
-    this.x = 0
     this.y = 0
 
     for (let ri = 0; ri < page.rows.length; ri++) {
@@ -202,18 +200,15 @@ class RenderManager {
           const graphicalMeasure = this.graphicalScore.instruments[i].measures[graphicalGlobalMeasure.globalMeasure.index]
           this.renderMeasure(graphicalMeasure, latestRow, latestMeasureInRow, graphicalGlobalMeasure)
         }
-        // setting global measure position and height
+        // setting global measure vertical position and height, x is already set in the layout phase
         graphicalGlobalMeasure.height = row.systemHeight
-        graphicalGlobalMeasure.setPosition({ x: this.x, y: row.systemYPosition + row.relativeInstrumentsPosition[0] })
-
-        this.x += graphicalGlobalMeasure.width // TODO: make X position a GraphicalGlobalMeasure property
+        graphicalGlobalMeasure.y = row.systemYPosition + row.relativeInstrumentsPosition[0]
       }
-      this.x = 0
 
       // draw start bar line
       if (row.relativeInstrumentsPosition.length > 1) {
         this.renderer.drawRect(
-          this.x,
+          0,
           row.systemYPosition + row.relativeInstrumentsPosition[0],
           this.scoreStorm.settings.barLineThickness,
           row.systemYPosition +
@@ -232,27 +227,33 @@ class RenderManager {
     graphicalGlobalMeasure: GraphicalGlobalMeasure,
   ) {
     // draw staff lines
-    graphicalMeasure.renderStaveLines(this.renderer, this.x, this.y, this.scoreStorm.settings, graphicalGlobalMeasure.width)
+    graphicalMeasure.renderStaveLines(
+      this.renderer,
+      graphicalGlobalMeasure.x,
+      this.y,
+      this.scoreStorm.settings,
+      graphicalGlobalMeasure.width,
+    )
 
-    this.renderMeasureContent(graphicalMeasure, graphicalGlobalMeasure)
+    this.renderMeasureContent(graphicalMeasure)
 
     // draw end barline
     if (latestRow && latestMeasureInRow) {
       this.renderer.drawRect(
-        this.x + graphicalGlobalMeasure.width - this.scoreStorm.settings.unit,
+        graphicalGlobalMeasure.x + graphicalGlobalMeasure.width - this.scoreStorm.settings.unit,
         this.y,
         this.scoreStorm.settings.barLineThickness,
         this.scoreStorm.settings.barlineHeight,
       )
       this.renderer.drawRect(
-        this.x + graphicalGlobalMeasure.width - this.scoreStorm.settings.barLineThickness * 3.8,
+        graphicalGlobalMeasure.x + graphicalGlobalMeasure.width - this.scoreStorm.settings.barLineThickness * 3.8,
         this.y,
         this.scoreStorm.settings.barLineThickness * 3.8,
         this.scoreStorm.settings.barlineHeight,
       )
     } else {
       this.renderer.drawRect(
-        this.x + graphicalGlobalMeasure.width - this.scoreStorm.settings.barLineThickness,
+        graphicalGlobalMeasure.x + graphicalGlobalMeasure.width - this.scoreStorm.settings.barLineThickness,
         this.y,
         this.scoreStorm.settings.barLineThickness,
         this.scoreStorm.settings.barlineHeight,
@@ -268,62 +269,26 @@ class RenderManager {
     }
   }
 
-  renderMeasureContent(graphicalMeasure: GraphicalMeasure, graphicalGlobalMeasure: GraphicalGlobalMeasure) {
-    //  draw measure content
-    // temporarily do horizontal positioning here, but ultimately this should be done in GraphicalMeasure
-    let measureX = this.x
-    if (graphicalMeasure.clef) {
-      measureX += this.scoreStorm.settings.unit * this.scoreStorm.settings.clefMargin
-      graphicalMeasure.clef.setPosition(measureX, this.y + this.scoreStorm.settings.midStave, this.scoreStorm.settings)
-      const bBox = graphicalMeasure.clef.getBBox(this.scoreStorm.settings)
-      this.renderInteractiveObject(graphicalMeasure.clef, bBox)
-      this.renderBBox(bBox)
-      measureX += this.scoreStorm.settings.unit * graphicalGlobalMeasure.clefRelativeWidth
-    }
+  renderMeasureContent(graphicalMeasure: GraphicalMeasure) {
+    // x positions are already set in the layout phase, only the vertical position is applied here
+    const staveMiddleY = this.y + this.scoreStorm.settings.midStave
 
-    if (graphicalMeasure.key) {
-      measureX += this.scoreStorm.settings.unit * this.scoreStorm.settings.keySignatureMargin
-      graphicalMeasure.key.setPosition(measureX, this.y + this.scoreStorm.settings.midStave, this.scoreStorm.settings)
-      const bBox = graphicalMeasure.key.getBBox(this.scoreStorm.settings)
-      this.renderInteractiveObject(graphicalMeasure.key, bBox)
-      this.renderBBox(bBox)
-      measureX += this.scoreStorm.settings.unit * graphicalGlobalMeasure.keySignatureRelativeWidth
+    for (const attribute of [graphicalMeasure.clef, graphicalMeasure.key, graphicalMeasure.time]) {
+      if (attribute) {
+        this.renderElement(attribute, staveMiddleY)
+      }
     }
-
-    if (graphicalMeasure.time) {
-      measureX += this.scoreStorm.settings.unit * this.scoreStorm.settings.timeSignatureMargin
-      graphicalMeasure.time.setPosition(measureX, this.y + this.scoreStorm.settings.midStave)
-      const bBox = graphicalMeasure.time.getBBox(this.scoreStorm.settings)
-      this.renderInteractiveObject(graphicalMeasure.time, bBox)
-      this.renderBBox(bBox)
-      measureX += this.scoreStorm.settings.unit * graphicalGlobalMeasure.timeSignatureRelativeWidth
-    }
-
-    measureX += this.scoreStorm.settings.unit * this.scoreStorm.settings.contentMargin
 
     for (const graphicalEvent of graphicalMeasure.events) {
-      const graphicalGlobalBeat = graphicalGlobalMeasure.globalBeatByBeat.get(graphicalEvent)!
-      const beatX = measureX + graphicalGlobalBeat.contentXInSpaces * this.scoreStorm.settings.unit
-
-      graphicalGlobalBeat.setPosition({
-        x: beatX,
-        y: this.y,
-      })
-
-      graphicalEvent.setPosition(
-        beatX,
-        this.y + this.scoreStorm.settings.midStave,
-        this.scoreStorm.settings,
-      )
-      const bBox = graphicalEvent.getBBox(this.scoreStorm.settings)
-      this.renderInteractiveObject(graphicalEvent, bBox)
-      this.renderBBox(bBox)
+      this.renderElement(graphicalEvent, staveMiddleY)
     }
+  }
 
-    // content bbox
-    // this.renderer.setColor("#ff8a8a80")
-    // this.renderer.drawRect(measureX, this.y, graphicalMeasure.width - (measureX - this.x), this.scoreStorm.settings.barlineHeight)
-    // this.renderer.setColor("black")
+  private renderElement(graphicalObject: IGraphical, staveMiddleY: number) {
+    graphicalObject.setY(staveMiddleY, this.scoreStorm.settings)
+    const bBox = graphicalObject.getBBox(this.scoreStorm.settings)
+    this.renderInteractiveObject(graphicalObject, bBox)
+    this.renderBBox(bBox)
   }
 
   renderInteractiveObject(graphicalObject: IGraphical, bBox: BBox) {

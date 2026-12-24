@@ -121,9 +121,12 @@ export class GraphicalKeySignature implements IGraphical {
     return distance === 0 ? 0 : -distance / 2
   }
 
-  setPosition(x: number, y: number, _settings: Settings): void {
+  setX(x: number): void {
     this.x = x
-    this.y = y
+  }
+
+  setY(staveMiddleY: number): void {
+    this.y = staveMiddleY
   }
 
   getBBox(settings: Settings): BBox {

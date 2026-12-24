@@ -133,9 +133,12 @@ export class GraphicalNoteEvent implements IGraphical {
     }
   }
 
-  setPosition(x: number, y: number, settings: Settings): void {
+  setX(x: number): void {
     this.x = x
-    this.y = y + this.verticalShift * settings.unit
+  }
+
+  setY(staveMiddleY: number, settings: Settings): void {
+    this.y = staveMiddleY + this.verticalShift * settings.unit
   }
 
   private getNoteheadX(settings: Settings): number {
