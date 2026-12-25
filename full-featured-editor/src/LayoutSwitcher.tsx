@@ -1,27 +1,20 @@
-import { useContext, useEffect, useState } from "react"
-import { ScoreStormContext } from "./ScoreStormProvider"
 import { IconSeparatorHorizontal, IconFile } from "@tabler/icons-react"
 import { ActionIcon, Group } from "@mantine/core"
-import { FlowLayout, PageLayout } from "@score-storm/core"
 
-const LayoutSwitcher = () => {
-  const { scoreStorm } = useContext(ScoreStormContext)
-  const [layout, setLayout] = useState("flow")
+export type LayoutMode = "flow" | "page"
 
-  useEffect(() => {}, [])
+type LayoutSwitcherProps = {
+  layout: LayoutMode
+  onChange: (layout: LayoutMode) => void
+}
 
-  const handleSetLayout = () => {
-    scoreStorm.setLayout(layout === "flow" ? new PageLayout() : new FlowLayout())
-    setLayout(layout === "flow" ? "page" : "flow")
-    scoreStorm.render()
-  }
-
+const LayoutSwitcher = ({ layout, onChange }: LayoutSwitcherProps) => {
   return (
     <Group>
       <ActionIcon
         variant="transparent"
-        aria-label="Settings"
-        onClick={handleSetLayout}
+        aria-label="Flow layout"
+        onClick={() => onChange("flow")}
         bg={"rgba(255,255,255, 0.22)"}
         color="white"
         disabled={layout === "flow"}
@@ -30,8 +23,8 @@ const LayoutSwitcher = () => {
       </ActionIcon>
       <ActionIcon
         variant="transparent"
-        aria-label="Settings"
-        onClick={handleSetLayout}
+        aria-label="Page layout"
+        onClick={() => onChange("page")}
         bg={"rgba(255,255,255, 0.22)"}
         disabled={layout === "page"}
         color="white"

@@ -12,3 +12,23 @@
   overflow-x: hidden;
 }
 
+/* Page layout: white sheets lying on a grey desk */
+.paged {
+  background-color: var(--mantine-color-gray-4);
+  border-left: 1px solid #0000001f;
+  box-shadow: inset 6px 0 12px -8px #0000002e;
+}
+
+.paged .container {
+  display: flex;
+  flex-direction: column;
+  gap: rem(32px);
+  max-width: rem(960px);
+  margin: 0 auto;
+}
+
+/* No border or padding here: the renderer positions its layers relative to the page box */
+.paged :global(.ss-page) {
+  background-color: white;
+  box-shadow: 0 0 0 1px #0000000f, 0 2px 4px #0000001a, 0 8px 24px #0000001f;
+}
