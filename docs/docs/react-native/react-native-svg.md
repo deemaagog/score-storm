@@ -135,7 +135,8 @@ export const Example = ({ width }) => {
   const [isMounted, setIsMounted] = useState(false)
 
   useEffect(() => {
-    const scoreStorm = new ScoreStorm({ scale: 80 })
+    const scoreStorm = new ScoreStorm()
+    scoreStorm.setLayout(new FlowLayout({ staffSpace: 12.8 }))
 
     scoreStorm.setRenderer(new ReactNativeSVGRenderer(width))
 

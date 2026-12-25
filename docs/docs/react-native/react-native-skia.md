@@ -108,7 +108,8 @@ const SSCanvas = ({ width }: { width: number }) => {
     if (!fontMgr) {
       return;
     }
-    const scoreStorm = new ScoreStorm({ scale: 80 });
+    const scoreStorm = new ScoreStorm();
+    scoreStorm.setLayout(new FlowLayout({ staffSpace: 12.8 }));
 
     scoreStorm.setRenderer(new ReactNativeSkiaRenderer(width, fontMgr));
 

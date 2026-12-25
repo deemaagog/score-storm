@@ -4,14 +4,12 @@ import React, { PropsWithChildren } from "react"
 import { createContext } from "react"
 import { UseSSParams, useSS } from "./hooks"
 import { InstrumentType, TimeSignature } from "@score-storm/core"
-import { useSettings } from "./SettingsProvider"
 
 type ScoreStormContextValue = { scoreStorm: ScoreStorm; numberOfMeasures: number }
 export const ScoreStormContext = createContext<ScoreStormContextValue>({} as ScoreStormContextValue)
 
-const getDefaultParams = (theme: MantineTheme, scale: number): UseSSParams => ({
+const getDefaultParams = (theme: MantineTheme): UseSSParams => ({
   ssOptions: {
-    scale,
     editor: { enable: true, styles: { hoverColor: theme.colors.blue[3], selectColor: theme.colors.blue[6] } },
     // debug: {
     //   bBoxes: true,
@@ -26,9 +24,8 @@ const getDefaultParams = (theme: MantineTheme, scale: number): UseSSParams => ({
 
 export const ScoreStormProvider: React.FC<PropsWithChildren> = ({ children }) => {
   const theme = useMantineTheme()
-  const settings = useSettings()
 
-  const { ss, initialized, numberOfMeasures } = useSS(getDefaultParams(theme, settings.scale))
+  const { ss, initialized, numberOfMeasures } = useSS(getDefaultParams(theme))
 
   if (!initialized) {
     return null

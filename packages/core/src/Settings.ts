@@ -1,5 +1,4 @@
 export interface ScoreStormSettings {
-  scale: number
   debug?: {
     bBoxes: boolean
   }
@@ -12,8 +11,9 @@ export interface ScoreStormSettings {
   }
 }
 
-const SCALE_TO_FONT_RATIO = 64 / 100
 const NUMBER_OF_STAFF_LINES = 5 // hardcode for now
+// Staff space (distance between two adjacent staff lines) in px, used until a layout sets its own
+const DEFAULT_STAFF_SPACE = 16
 
 export class Settings {
   fontSize!: number
@@ -55,17 +55,13 @@ export class Settings {
   }
 
   constructor(options?: ScoreStormSettings) {
-    const { scale = 100, editor, debug } = options || {}
-    this.fontSize = scale * SCALE_TO_FONT_RATIO
-    this.unit = this.fontSize / 4
-    this.staffLineThickness = this.unit / 8
-    this.barlineHeight = this.unit * 4 + this.staffLineThickness
+    const { editor, debug } = options || {}
+    this.setStaffSpace(DEFAULT_STAFF_SPACE)
     this.numberOfStaffLines = NUMBER_OF_STAFF_LINES
     this.clefMargin = 1
     this.keySignatureMargin = 1
     this.timeSignatureMargin = 1
     this.contentMargin = 2
-    this.barLineThickness = this.staffLineThickness * 1.2
     this.mainColor = "black"
     this.staveLineColor = "#666666"
 
@@ -81,7 +77,6 @@ export class Settings {
     this.durationExponent = 0.5
     this.glyphRodPadding = 0.5
 
-    this.midStave = this.barlineHeight / 2
     // default editor settings
     this.editor = {
       enable: false,
@@ -92,5 +87,19 @@ export class Settings {
       ...editor,
     }
     this.debug = debug
+  }
+
+  /**
+   * Sets the staff space (distance between two adjacent staff lines) in px and updates everything derived from it.
+   * Layouts call this on every render, so the staff size always matches the current layout.
+   */
+  setStaffSpace(staffSpace: number) {
+    this.unit = staffSpace
+    // SMuFL: the em square is four staff spaces, so glyphs scale with the staff
+    this.fontSize = staffSpace * 4
+    this.staffLineThickness = this.unit / 8
+    this.barLineThickness = this.staffLineThickness * 1.2
+    this.barlineHeight = this.unit * 4 + this.staffLineThickness
+    this.midStave = this.barlineHeight / 2
   }
 }
