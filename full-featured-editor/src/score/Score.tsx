@@ -1,19 +1,27 @@
 import { useContext, useEffect, useRef } from "react"
+import cx from "classnames"
+import { FlowLayout, PageLayout } from "@score-storm/core"
 import { ScoreStormContext } from "../ScoreStormProvider"
 // import Renderer from "@score-storm/svg-renderer"
 import Renderer from "@score-storm/canvas-renderer"
 import { Cursor } from "./Cursor"
 import { debounce } from "../utils"
+import { LayoutMode } from "../LayoutSwitcher"
 import styles from "./Score.module.css"
 
-export const Score = () => {
+export const Score = ({ layout }: { layout: LayoutMode }) => {
   const rootElementRef = useRef<HTMLDivElement>(null)
   const { scoreStorm } = useContext(ScoreStormContext)
 
   useEffect(() => {
     scoreStorm.setRenderer(new Renderer(rootElementRef.current!))
-    scoreStorm.render()
   }, [])
+
+  // Runs after the layout styles are applied, so the score is rendered with the final container width
+  useEffect(() => {
+    scoreStorm.setLayout(layout === "page" ? new PageLayout() : new FlowLayout())
+    scoreStorm.render()
+  }, [scoreStorm, layout])
 
   // Add resize observer logic
   useEffect(() => {
@@ -37,7 +45,7 @@ export const Score = () => {
   }, [scoreStorm])
 
   return (
-    <div className={styles.wrapper}>
+    <div className={cx(styles.wrapper, { [styles.paged]: layout === "page" })}>
       <div className={styles.container} ref={rootElementRef}>
         <Cursor />
       </div>

@@ -10,10 +10,11 @@ import { KeyboardHandler } from "./KeyboardHandler"
 import { Palette } from "./palette/Palette"
 import { useSettings } from "./SettingsProvider"
 import UndoRedo from "./UndoRedo"
-import LayoutSwitcher from "./LayoutSwitcher"
+import LayoutSwitcher, { LayoutMode } from "./LayoutSwitcher"
 
 export const App = () => {
   const [activeAction, setActiveAction] = useState<string>(ASIDE_ACTIONS[0].label)
+  const [layout, setLayout] = useState<LayoutMode>("flow")
   const settings = useSettings()
 
   const handleClick = (action: string) => {
@@ -30,7 +31,7 @@ export const App = () => {
             <Player />
             <Group gap="xl">
               <UndoRedo />
-              <LayoutSwitcher />
+              <LayoutSwitcher layout={layout} onChange={setLayout} />
             </Group>
           </Flex>
         </header>
@@ -38,7 +39,7 @@ export const App = () => {
           <Aside activeAction={activeAction} handler={handleClick} />
           <main className={classes.main}>
             <Palette activeAction={activeAction} />
-            <Score />
+            <Score layout={layout} />
           </main>
         </div>
         <footer className={classes.footer} />
