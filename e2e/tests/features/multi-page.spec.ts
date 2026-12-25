@@ -20,6 +20,7 @@ test.afterEach(async ({ page }) => {
 
   // Take individual screenshots for each page element
   const pageElements = await page.locator(".ss-page").all()
+  expect(pageElements).toHaveLength(2)
   for (let i = 0; i < pageElements.length; i++) {
     await expect(pageElements[i]).toHaveScreenshot(`page-${i}.png`)
   }
