@@ -1,8 +1,9 @@
 import { FileButton, Flex, Stack, Text } from "@mantine/core"
 import { notifications } from "@mantine/notifications"
 import { useContext, useRef } from "react"
-import { IconActivityHeartbeat, IconArticle, IconMathGreater, IconPlaylist, IconPlus } from "@tabler/icons-react"
+import { IconActivityHeartbeat, IconAdjustmentsHorizontal, IconArticle, IconMathGreater, IconPlaylist, IconPlus } from "@tabler/icons-react"
 import { fromMusicXML } from "@score-storm/musicxml-importer"
+import { Appearance } from "../palette/appearance"
 import { Measure } from "../palette/measure"
 import { Note } from "../palette/note"
 import { ScoreStormContext } from "../ScoreStormProvider"
@@ -29,6 +30,11 @@ export const ASIDE_ACTIONS = [
     label: "Articulations",
     icon: IconMathGreater,
     content: <Text>TBD</Text>,
+  },
+  {
+    label: "Appearance",
+    icon: IconAdjustmentsHorizontal,
+    content: <Appearance />,
   },
 ]
 
