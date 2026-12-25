@@ -261,8 +261,9 @@ export class GraphicalScore {
       )
       let potentialPageHeight = systemYPosition + systemHeight + bottomOverflow + margins.bottom
 
-      // Handle page break if needed
-      if (this.shouldBreakPage(potentialPageHeight, pageHeight)) {
+      // Handle page break if needed. A system that does not fit on an empty page will not fit on the next one
+      // either, so it stays and overflows instead of leaving a blank page behind
+      if (!this.isFirstRowOnPage(currentPage) && this.shouldBreakPage(potentialPageHeight, pageHeight)) {
         this.finalizePage(currentPage, pageHeight)
 
         // Start new page

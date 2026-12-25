@@ -439,6 +439,16 @@ describe("GraphicalScore.calculatePageBreaks", () => {
       expect(gs.pages[1].rows[2].relativeInstrumentsPosition).toEqual([0, 10])
       expect(gs.pages[1].height).toEqual(70)
     })
+
+    it(`should not leave a blank page before a system taller than the page`, () => {
+      // rows: [measures 0-1], [measures 2-3]; system height 15 > page height 10
+      const { gs, globalMeasures } = buildGraphicalScore(4, 2)
+      const rows = globalMeasuresToRows(globalMeasures)
+
+      gs.calculatePageBreaks(rows, mockSettings, 10)
+
+      expect(gs.pages.map((page) => page.rows.length)).toEqual([1, 1])
+    })
   })
 
   describe("Overflow collisions between staves and systems", () => {
