@@ -6,15 +6,13 @@ import { ScoreStormContext } from "../ScoreStormProvider"
 import Renderer from "@score-storm/canvas-renderer"
 import { Cursor } from "./Cursor"
 import { debounce } from "../utils"
-import { LayoutMode } from "../LayoutSwitcher"
+import { useAppearance } from "../AppearanceProvider"
 import styles from "./Score.module.css"
 
-// px, the staff size the editor has always used in flow mode
-const FLOW_STAFF_SPACE = 11.2
-
-export const Score = ({ layout }: { layout: LayoutMode }) => {
+export const Score = () => {
   const rootElementRef = useRef<HTMLDivElement>(null)
   const { scoreStorm } = useContext(ScoreStormContext)
+  const { layout, flowStaffSpace, pageStaffSpace } = useAppearance()
 
   useEffect(() => {
     scoreStorm.setRenderer(new Renderer(rootElementRef.current!))
@@ -22,9 +20,13 @@ export const Score = ({ layout }: { layout: LayoutMode }) => {
 
   // Runs after the layout styles are applied, so the score is rendered with the final container width
   useEffect(() => {
-    scoreStorm.setLayout(layout === "page" ? new PageLayout() : new FlowLayout({ staffSpace: FLOW_STAFF_SPACE }))
+    scoreStorm.setLayout(
+      layout === "page"
+        ? new PageLayout({ staffSpace: pageStaffSpace })
+        : new FlowLayout({ staffSpace: flowStaffSpace }),
+    )
     scoreStorm.render()
-  }, [scoreStorm, layout])
+  }, [scoreStorm, layout, flowStaffSpace, pageStaffSpace])
 
   // Add resize observer logic
   useEffect(() => {
