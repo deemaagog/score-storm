@@ -134,6 +134,8 @@ export const Cursor: React.FC = () => {
       backgroundColor: "#1264a3",
       opacity: "0.5",
       transformOrigin: "top left",
+      zIndex: 1,
+      pointerEvents: "none",
     }
     if (cursorParams) {
       return {
