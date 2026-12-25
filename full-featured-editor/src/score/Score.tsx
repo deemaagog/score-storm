@@ -9,6 +9,9 @@ import { debounce } from "../utils"
 import { LayoutMode } from "../LayoutSwitcher"
 import styles from "./Score.module.css"
 
+// px, the staff size the editor has always used in flow mode
+const FLOW_STAFF_SPACE = 11.2
+
 export const Score = ({ layout }: { layout: LayoutMode }) => {
   const rootElementRef = useRef<HTMLDivElement>(null)
   const { scoreStorm } = useContext(ScoreStormContext)
@@ -19,7 +22,7 @@ export const Score = ({ layout }: { layout: LayoutMode }) => {
 
   // Runs after the layout styles are applied, so the score is rendered with the final container width
   useEffect(() => {
-    scoreStorm.setLayout(layout === "page" ? new PageLayout() : new FlowLayout())
+    scoreStorm.setLayout(layout === "page" ? new PageLayout() : new FlowLayout({ staffSpace: FLOW_STAFF_SPACE }))
     scoreStorm.render()
   }, [scoreStorm, layout])
 

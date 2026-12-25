@@ -15,4 +15,6 @@ export interface ILayout {
   getPageDimensions(containerWidth: number): PageSize
   /** Page margins in px */
   getPageMargins(containerWidth: number): PageMargins
+  /** Staff space (distance between two adjacent staff lines) in px */
+  getStaffSpace(containerWidth: number): number
 }

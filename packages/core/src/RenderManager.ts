@@ -151,9 +151,12 @@ class RenderManager {
       this.renderer.init(this.scoreStorm)
     }
 
+    const containerWidth = this.renderer.getContainerWidth()
+    // the layout decides the staff size, so set it before anything is built or measured
+    this.scoreStorm.settings.setStaffSpace(this.layout.getStaffSpace(containerWidth))
+
     this.graphicalScore = this.buildGraphical(score)
 
-    const containerWidth = this.renderer.getContainerWidth()
     const pageDimensions = this.layout.getPageDimensions(containerWidth)
     const margins = this.layout.getPageMargins(containerWidth)
     const contentWidth = pageDimensions.width - margins.left - margins.right

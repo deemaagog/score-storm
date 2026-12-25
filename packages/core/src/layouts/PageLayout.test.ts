@@ -100,6 +100,21 @@ describe("PageLayout margins", () => {
     }
   })
 
+  it("converts the staff space from mm to px and applies it when rendering", () => {
+    const layout = new PageLayout()
+    expect(layout.getStaffSpace(CONTAINER_WIDTH)).toBeCloseTo(17.5) // 1.75 mm at 10 px per mm
+
+    const { settings } = renderScore(layout, Score.createQuickScore({ numberOfMeasures: 2 }))
+    expect(settings.unit).toBeCloseTo(17.5)
+    expect(settings.fontSize).toBeCloseTo(70) // four staff spaces, as in SMuFL
+  })
+
+  it("keeps the staff size in mm when the container width changes", () => {
+    const layout = new PageLayout({ staffSpace: 2 })
+    expect(layout.getStaffSpace(2100)).toBeCloseTo(20)
+    expect(layout.getStaffSpace(1050)).toBeCloseTo(10)
+  })
+
   it("does not add margins in flow layout", () => {
     const score = Score.createQuickScore({ numberOfMeasures: 40, timeSignature: new TimeSignature(4, 4) })
     const { pages } = renderScore(new FlowLayout(), score)

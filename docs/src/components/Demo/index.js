@@ -1,10 +1,10 @@
 import React, { useEffect, useRef } from "react"
-import ScoreStorm, { Score, TimeSignature } from "@score-storm/core"
+import ScoreStorm, { FlowLayout, Score, TimeSignature } from "@score-storm/core"
 import CanvasRenderer from "@score-storm/canvas-renderer"
 import SvgRenderer from "@score-storm/svg-renderer"
 import {fromMusicXML} from "@score-storm/musicxml-importer"
 
-function Demo({ renderer = "canvas", musicXml = undefined, bordered = false, scale = 100 }) {
+function Demo({ renderer = "canvas", musicXml = undefined, bordered = false, staffSpace = 16 }) {
   const rootElementRef = useRef(null)
 
   const scoreStorm = useRef()
@@ -13,7 +13,8 @@ function Demo({ renderer = "canvas", musicXml = undefined, bordered = false, sca
     if (!rootElementRef.current) {
       return
     }
-    scoreStorm.current = new ScoreStorm({ scale /* debug: {bBoxes: true} */ })
+    scoreStorm.current = new ScoreStorm(/* debug: {bBoxes: true} */)
+    scoreStorm.current.setLayout(new FlowLayout({ staffSpace }))
 
     scoreStorm.current.setRenderer(
       renderer === "canvas" ? new CanvasRenderer(rootElementRef.current) : new SvgRenderer(rootElementRef.current),
