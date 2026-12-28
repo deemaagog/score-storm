@@ -1,5 +1,6 @@
 export { InstrumentType, Instrument } from "./Instrument"
 export { Beat, type StemDirection } from "./Beat"
+export { Beam, type BeamHookDirection } from "./Beam"
 export { Measure } from "./Measure"
 export { Clef } from "./Clef"
 export { TimeSignature } from "./TimeSignature"

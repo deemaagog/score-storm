@@ -1,5 +1,6 @@
 import { EventType } from "../events"
 import { GlobalMeasure } from "../model"
+import { Beam } from "../model/Beam"
 import { Beat } from "../model/Beat"
 import { Measure } from "../model/Measure"
 import { ScoreStorm } from "../ScoreStorm"
@@ -27,6 +28,7 @@ export class CloneMeasureCommand implements ICommand {
       const measure = new Measure()
       measure.instrument = instrument
       measure.index = this.index + 1
+      const clonedBeats = new Map<Beat, Beat>()
       measure.events = originalMeasure.events.map((event) => {
         const beat = new Beat(
           {
@@ -42,8 +44,10 @@ export class CloneMeasureCommand implements ICommand {
           },
           measure,
         )
+        clonedBeats.set(event, beat)
         return beat
       })
+      measure.beams = originalMeasure.beams.map((beam) => this.cloneBeam(beam, clonedBeats))
       // shift indexes of measures after the new measure
       instrument.measures.forEach((m) => {
         if (m.index > this.index) {
@@ -94,6 +98,14 @@ export class CloneMeasureCommand implements ICommand {
 
   redo(scoreStorm: ScoreStorm) {
     this.execute(scoreStorm)
+  }
+
+  private cloneBeam(beam: Beam, clonedBeats: Map<Beat, Beat>): Beam {
+    return new Beam({
+      events: beam.events.map((event) => clonedBeats.get(event)!),
+      beams: beam.beams.map((child) => this.cloneBeam(child, clonedBeats)),
+      direction: beam.direction,
+    })
   }
 
   private handleNumberOfMeasuresChange(scoreStorm: ScoreStorm) {

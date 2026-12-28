@@ -9,11 +9,12 @@ export type ChangeStemDirectionCommandParams = {
 
 /**
  * A command to force a note's stem direction ("up" or "down") or reset it to automatic (undefined).
+ * Beamed notes share the stem direction, so the command applies to every note under the same beam.
  */
 export class ChangeStemDirectionCommand implements ICommand {
   private beat: Beat
   private newDirection?: StemDirection
-  private originalDirection?: StemDirection
+  private originalDirections: Map<Beat, StemDirection | undefined> = new Map()
 
   constructor({ beat, direction }: ChangeStemDirectionCommandParams) {
     if (direction !== undefined && direction !== "up" && direction !== "down") {
@@ -27,15 +28,19 @@ export class ChangeStemDirectionCommand implements ICommand {
     if (this.beat.rest || !this.beat.notes?.length) {
       return
     }
-    this.originalDirection = this.beat.stemDirection
-    this.beat.stemDirection = this.newDirection
+    const beam = this.beat.measure.beams.find(({ events }) => events.includes(this.beat))
+    const beats = beam ? beam.events.filter((beat) => beat.notes?.length) : [this.beat]
+
+    this.originalDirections = new Map(beats.map((beat) => [beat, beat.stemDirection]))
+    for (const beat of beats) {
+      beat.stemDirection = this.newDirection
+    }
   }
 
   undo(_scoreStorm: ScoreStorm) {
-    if (this.beat.rest || !this.beat.notes?.length) {
-      return
+    for (const [beat, direction] of this.originalDirections) {
+      beat.stemDirection = direction
     }
-    this.beat.stemDirection = this.originalDirection
   }
 
   redo(scoreStorm: ScoreStorm) {

@@ -1,4 +1,5 @@
 import { GlobalMeasure } from "."
+import { Beam } from "./Beam"
 import { Beat } from "./Beat"
 import { Clef } from "./Clef"
 import { Instrument } from "./Instrument"
@@ -8,6 +9,7 @@ export class Measure {
   readonly uid = crypto.randomUUID()
   clef?: Clef
   events!: Beat[]
+  beams: Beam[] = []
   instrument!: Instrument
   index!: number
 

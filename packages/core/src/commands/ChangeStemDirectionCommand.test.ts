@@ -1,4 +1,5 @@
 import { ChangeStemDirectionCommand } from "./ChangeStemDirectionCommand"
+import { Beam } from "../model/Beam"
 import { Beat } from "../model/Beat"
 import { Measure } from "../model/Measure"
 import { ScoreStorm } from "../ScoreStorm"
@@ -65,6 +66,20 @@ describe("ChangeStemDirectionCommand", () => {
 
     command.undo(scoreStorm)
     expect(beat.stemDirection).toBeUndefined()
+  })
+
+  it("should apply to all the notes under the same beam and restore each of them on undo", () => {
+    const beats = [createNoteBeat("down"), createNoteBeat(), createNoteBeat("down")]
+    const measure = beats[0].measure
+    measure.beams = [new Beam({ events: beats })]
+    beats.forEach((beat) => (beat.measure = measure))
+    const command = new ChangeStemDirectionCommand({ beat: beats[1], direction: "up" })
+
+    command.execute(scoreStorm)
+    expect(beats.map((beat) => beat.stemDirection)).toEqual(["up", "up", "up"])
+
+    command.undo(scoreStorm)
+    expect(beats.map((beat) => beat.stemDirection)).toEqual(["down", undefined, "down"])
   })
 
   it("should be a no-op for rests", () => {
