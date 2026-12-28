@@ -64,6 +64,14 @@ export class NodeSkiaRenderer<TSvgFlag extends SvgFlagOrUndefined = undefined> i
     this.currentPage!.context.fill()
   }
 
+  drawPolygon(points: [number, number][]) {
+    const { context } = this.currentPage!
+    context.beginPath()
+    points.forEach(([x, y], i) => (i === 0 ? context.moveTo(x, y) : context.lineTo(x, y)))
+    context.closePath()
+    context.fill()
+  }
+
   drawGlyph(glyph: string, x: number, y: number) {
     this.currentPage!.context.fillText(glyph, x, y)
   }
