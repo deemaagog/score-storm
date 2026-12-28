@@ -11,6 +11,7 @@ import { GraphicalGlobalMeasure } from "./graphical/GraphicalGlobalMeasure"
 import { GraphicalGlobalBeat } from "./graphical/GraphicalGlobalBeat"
 import { GraphicalNoteEvent } from "./graphical/GraphicalNoteEvent"
 import { GraphicalRestEvent } from "./graphical/GraphicalRestEvent"
+import { GraphicalBeam } from "./graphical/GraphicalBeam"
 import { GraphicalInstrument } from "./graphical/GraphicalInstrument"
 import { InteractionEventMap } from "./events"
 
@@ -59,6 +60,12 @@ class RenderManager {
             : new GraphicalRestEvent(beat)
           graphicalMeasure.events.push(graphicalBeat)
           beatMap.set(beat, graphicalBeat)
+        }
+        for (const beam of measure.beams) {
+          const graphicalBeam = GraphicalBeam.create(beam, beatMap)
+          if (graphicalBeam) {
+            graphicalMeasure.beams.push(graphicalBeam)
+          }
         }
         graphicalInstrument.measures.push(graphicalMeasure)
       }
@@ -287,6 +294,12 @@ class RenderManager {
 
     for (const graphicalEvent of graphicalMeasure.events) {
       this.renderElement(graphicalEvent, staveMiddleY)
+    }
+
+    // beams are not interactive, so they are not registered in the editor manager
+    for (const beam of graphicalMeasure.beams) {
+      beam.setY(staveMiddleY)
+      beam.render(this.renderer, this.scoreStorm.settings)
     }
   }
 

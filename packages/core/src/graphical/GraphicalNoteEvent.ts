@@ -17,7 +17,7 @@ import {
 } from "./glyphs/flag"
 import { BBox, Glyph, IGraphical } from "./interfaces"
 
-const STEM_THICKNESS = 0.12
+export const STEM_THICKNESS = 0.12
 // Standard stem length (in stave spaces). Notes far from the staff get a longer stem, see calculateStemLength
 const STEM_HEIGHT = 3.5
 const STEM_HEIGHT_CUT = 0.17
@@ -141,6 +141,22 @@ export class GraphicalNoteEvent implements IGraphical {
     this.y = staveMiddleY + this.verticalShift * settings.unit
   }
 
+  /**
+   * Joins the note to a beam: the direction is shared by all the notes of the beam, and the beam replaces the flag.
+   * Has to be called before the horizontal layout, since the flag takes horizontal space.
+   */
+  setBeamed(stemDirection: StemDirection): void {
+    this.stemDirection = stemDirection
+    this.stemLength = this.calculateStemLength()
+    this.flagGlyph = undefined
+    this.flagWidth = undefined
+  }
+
+  /** Left edge of the stem: it is attached to the right edge of the notehead when it goes up, to the left otherwise */
+  getStemX(settings: Settings): number {
+    return this.stemDirection === "up" ? this.x + this.width * settings.unit - STEM_THICKNESS * settings.unit : this.x
+  }
+
   private getNoteheadX(settings: Settings): number {
     return this.x - this.noteheadGlyph.bBoxes.bBoxSW[0] * settings.unit
   }
@@ -205,10 +221,9 @@ export class GraphicalNoteEvent implements IGraphical {
       const stemThickness = STEM_THICKNESS * settings.unit
       const stemLength = this.stemLength * settings.unit
       const stemHeightCut = STEM_HEIGHT_CUT * settings.unit
+      const stemX = this.getStemX(settings)
 
       if (this.stemDirection === "up") {
-        // the stem is attached to the right edge of the notehead and goes up
-        const stemX = this.x + this.width * settings.unit - stemThickness
         renderer.drawRect(stemX, this.y - stemLength, stemThickness, stemLength - stemHeightCut)
 
         if (this.flagGlyph) {
@@ -219,8 +234,6 @@ export class GraphicalNoteEvent implements IGraphical {
           )
         }
       } else {
-        // the stem is attached to the left edge of the notehead and goes down
-        const stemX = this.x
         renderer.drawRect(stemX, this.y + stemHeightCut, stemThickness, stemLength - stemHeightCut)
 
         if (this.flagGlyph) {
