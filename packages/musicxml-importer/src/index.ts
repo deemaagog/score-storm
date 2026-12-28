@@ -1,5 +1,34 @@
 import { getMNXScore, getScoreFromMusicXml } from "mnxconverter"
-import { GlobalMeasure, Score, TimeSignature, KeySignature, Beat, Clef, Instrument, Measure } from "@score-storm/core"
+import {
+  GlobalMeasure,
+  Score,
+  TimeSignature,
+  KeySignature,
+  Beam,
+  type BeamHookDirection,
+  Beat,
+  Clef,
+  Instrument,
+  Measure,
+} from "@score-storm/core"
+
+type MnxBeam = { events: string[]; beams?: MnxBeam[]; direction?: BeamHookDirection }
+
+/**
+ * Replaces event ids with beats. Events that were not imported (other voices, other measures) are left out,
+ * and so are the beams that have no events left.
+ */
+const createBeams = (mnxBeams: MnxBeam[] | undefined, beatById: Map<string, Beat>): Beam[] =>
+  (mnxBeams ?? [])
+    .map(
+      ({ events, beams, direction }) =>
+        new Beam({
+          events: events.flatMap((id) => beatById.get(id) ?? []),
+          beams: createBeams(beams, beatById),
+          direction,
+        }),
+    )
+    .filter((beam) => beam.events.length > 0)
 
 export const fromMusicXML = (xml: string): Score => {
   const mnxScore = getMNXScore(getScoreFromMusicXml(xml))
@@ -28,6 +57,7 @@ export const fromMusicXML = (xml: string): Score => {
       }
 
       const firstVoice = mnxMeasure.sequences[0]
+      const beatById = new Map<string, Beat>()
 
       for (const event of firstVoice.content) {
         // the MNX "type" of an event is optional, and mnxconverter >= 1.2 leaves it out
@@ -35,10 +65,15 @@ export const fromMusicXML = (xml: string): Score => {
           // core only needs to know that the beat is a rest; the converter's rest object carries nothing it uses
           const beat = new Beat({ ...event, rest: event.rest && {}, stemDirection: event.stemDirection }, measure)
           measure.events.push(beat)
+          if (event.id) {
+            beatById.set(event.id, beat)
+          }
         } else {
           throw new Error(`Event type ${event.type} is not supported`)
         }
       }
+
+      measure.beams = createBeams(mnxMeasure.beams, beatById)
     }
     score.instruments.push(instrument)
   }

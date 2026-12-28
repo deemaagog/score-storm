@@ -103,6 +103,13 @@ class SvgRenderer implements IRenderer {
     this.currentPage!.svgElement.appendChild(circle)
   }
 
+  drawPolygon(points: [number, number][]) {
+    const polygon = document.createElementNS(NS, "polygon")
+    polygon.setAttribute("points", points.map(([x, y]) => `${x},${y}`).join(" "))
+    polygon.setAttribute("fill", this.currentColor)
+    this.currentPage!.svgElement.appendChild(polygon)
+  }
+
   drawGlyph(glyph: string, x: number, y: number) {
     const text = document.createElementNS(NS, "text")
     text.setAttributeNS(null, "x", `${x}`)

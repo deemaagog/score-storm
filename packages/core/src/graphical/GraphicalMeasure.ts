@@ -1,6 +1,7 @@
 import { Settings } from "../Settings"
 import { IRenderer } from "../interfaces"
 import { Measure } from "../model/Measure"
+import { GraphicalBeam } from "./GraphicalBeam"
 import { GraphicalClef } from "./GraphicalClef"
 import { GraphicalGlobalMeasure } from "./GraphicalGlobalMeasure"
 import { GraphicalKeySignature } from "./GraphicalKeySignature"
@@ -14,6 +15,7 @@ export class GraphicalMeasure {
   clef?: GraphicalClef
   readonly measure: Measure
   events: (GraphicalNoteEvent | GraphicalRestEvent)[] = []
+  beams: GraphicalBeam[] = []
 
   constructor(measure: Measure) {
     this.measure = measure
@@ -51,6 +53,11 @@ export class GraphicalMeasure {
       graphicalGlobalBeat.x = x + graphicalGlobalBeat.contentXInSpaces * settings.unit
       event.setX(graphicalGlobalBeat.x)
     }
+
+    // the slant depends on x of the notes, and stave overflow depends on the stem lengths set here
+    for (const beam of this.beams) {
+      beam.calculateLayout(settings)
+    }
   }
 
   getTopStaveOverflow(settings: Settings) {
@@ -60,6 +67,10 @@ export class GraphicalMeasure {
     }
     if (this.key) {
       maxY = Math.max(maxY, this.key.getTopStaveOverflow(settings))
+    }
+
+    for (const beam of this.beams) {
+      maxY = Math.max(maxY, beam.getTopStaveOverflow(settings))
     }
 
     return this.events.reduce(
@@ -75,6 +86,10 @@ export class GraphicalMeasure {
     }
     if (this.key) {
       minY = Math.max(minY, this.key.getBottomStaveOverflow(settings))
+    }
+
+    for (const beam of this.beams) {
+      minY = Math.max(minY, beam.getBottomStaveOverflow(settings))
     }
 
     return this.events.reduce(

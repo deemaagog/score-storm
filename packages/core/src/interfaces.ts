@@ -40,6 +40,9 @@ export interface IRenderer {
 
   drawCircle(x: number, y: number, radius: number): void
 
+  /** Draws a filled polygon, points are [x, y] pairs */
+  drawPolygon(points: [number, number][]): void
+
   drawGlyph(glyph: string | number, x: number, y: number): void
 
   renderInGroup(object: object, renderCallback: () => void): void

@@ -17,6 +17,7 @@ const createRenderer = (getWidth: () => number): IRenderer => ({
   getColor: () => "black",
   drawRect: vi.fn(),
   drawCircle: vi.fn(),
+  drawPolygon: vi.fn(),
   drawGlyph: vi.fn(),
   renderInGroup: (_object, renderCallback) => renderCallback(),
 })

@@ -123,6 +123,14 @@ class CanvasRenderer implements IRenderer {
     currentLayer.context.fill()
   }
 
+  drawPolygon(points: [number, number][]) {
+    const { context } = this.getCurrentLayer()
+    context.beginPath()
+    points.forEach(([x, y], i) => (i === 0 ? context.moveTo(x, y) : context.lineTo(x, y)))
+    context.closePath()
+    context.fill()
+  }
+
   drawGlyph(glyph: string, x: number, y: number) {
     this.getCurrentLayer().context.fillText(glyph, x, y)
   }

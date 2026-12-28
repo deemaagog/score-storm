@@ -22,6 +22,7 @@ const renderScore = (layout: ILayout, score: Score) => {
     getColor: () => "black",
     drawRect: vi.fn(),
     drawCircle: vi.fn(),
+    drawPolygon: vi.fn(),
     drawGlyph: vi.fn(),
     renderInGroup: (_object, renderCallback) => renderCallback(),
   }

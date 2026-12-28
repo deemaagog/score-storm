@@ -1,6 +1,7 @@
 import { Stack } from "@mantine/core"
 import { CollapsibleGroup } from "../CollapsibleGroup"
 import { AccidentalsGroup } from "./AccidentalsGroup"
+import { BeamGroup } from "./BeamGroup"
 import { StemDirectionGroup } from "./StemDirectionGroup"
 import { TypeGroup } from "./TypeGroup"
 
@@ -15,6 +16,9 @@ export const Note: React.FC = () => {
       </CollapsibleGroup>
       <CollapsibleGroup label="Stem direction">
         <StemDirectionGroup />
+      </CollapsibleGroup>
+      <CollapsibleGroup label="Beam">
+        <BeamGroup />
       </CollapsibleGroup>
     </Stack>
   )
